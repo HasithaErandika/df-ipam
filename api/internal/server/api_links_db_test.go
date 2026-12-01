@@ -16,7 +16,7 @@ import (
 )
 
 func link(name, kind string, extra map[string]any) map[string]any {
-	m := map[string]any{"name": name, "linkType": kind, "sourceSite": "Head Office", "purpose": "Testing", "linkRole": "primary",
+	m := map[string]any{"name": name, "linkType": kind, "sourceSite": "DFHO - Head Office", "purpose": "Testing", "linkRole": "primary",
 		"criticality": "high", "status": "active"}
 	for k, v := range extra {
 		m[k] = v
@@ -84,7 +84,7 @@ func TestNetworkLinksAgainstDatabase(t *testing.T) {
 		t.Fatalf("dashboard: %v", dash["totals"])
 	}
 	e.call("PUT", "/link-settings", map[string]any{"types": []map[string]any{{"key": "other", "label": "Other", "active": true}},
-		"sites": []string{"Head Office"}, "reminderDays": []int{30}}, 422)
+		"sites": []string{"DFHO - Head Office"}, "reminderDays": []int{30}}, 422)
 
 	e.call("POST", "/network-links/"+vpnA+"/archive", nil, 204)
 	e.call("POST", "/network-links/"+vpnA+"/archive", nil, 409)
@@ -106,9 +106,9 @@ func TestNetworkLinksAgainstDatabase(t *testing.T) {
 
 func checkImport(t *testing.T, e *apiEnv) {
 	file := "Link ID,Link Name,Link Type,Source Location,Business Purpose,Link Role,Criticality,Service Provider,Circuit ID\n" +
-		",Branch broadband,Broadband / Fibre,Head Office,Branch,backup,low,,\n" +
-		",HO ILL again,ill,Head Office,Dup,primary,high,Dialog Business,ILL-778\n" +
-		"DF-LNK-9999,Ghost,ill,Head Office,x,primary,high,,\n"
+		",Branch broadband,Broadband / Fibre,DFHO - Head Office,Branch,backup,low,,\n" +
+		",HO ILL again,ill,DFHO - Head Office,Dup,primary,high,Dialog Business,ILL-778\n" +
+		"DF-LNK-9999,Ghost,ill,DFHO - Head Office,x,primary,high,,\n"
 	got := upload(t, e, "/network-links/import?dryRun=true", file)
 	if got["added"].(float64) != 1 || got["skipped"].(float64) != 2 {
 		t.Fatalf("one new, one existing (needs confirming), one unknown ID: %v", got)

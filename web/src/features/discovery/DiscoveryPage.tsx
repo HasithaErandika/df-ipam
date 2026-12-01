@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useDialogParam } from '../../lib/dialogParam'
-import { Card, DataTable, FilterBar, FilterSelect, PageHeader, PathTabs, SearchInput, Segmented } from '../../components/ui'
+import { Button, Card, DataTable, ErrorState, FilterBar, FilterSelect, Modal, PageHeader, PathTabs, SearchInput, Segmented } from '../../components/ui'
 import { list } from '../../lib/api'
 import { useFilters, usePagedList } from '../../lib/listing'
 import { useSegments } from '../../lib/queries'
@@ -51,6 +51,8 @@ function Findings() {
     enabled: Boolean(openId),
     placeholderData: () => { const row = rows.find((r) => r.id === openId); return row ? { data: [row], meta: { page: 1, pageSize: 1, total: 1, totalPages: 1, hasNext: false, hasPrev: false } } : undefined },
   })
+  // A shared link to a finding that is gone, or that couldn't be read, says so.
+  const missing = Boolean(openId) && !opened.isFetching && (opened.isError || (opened.isSuccess && !opened.isPlaceholderData && opened.data.data.length === 0))
   const setKind = (v: string) => { f.set('kind', v); if (v === 'offline' && seen === 'now') f.set('seen', '24h') }
   const handlers = {
     canEdit,
@@ -80,6 +82,10 @@ function Findings() {
       <RegisterIPModal open={prefill !== null} prefill={prefill ?? undefined} onClose={() => setPrefill(null)} />
       <ApproveDeviceModal target={approve} onClose={() => setApprove(null)} />
       <FindingDetails row={openId ? opened.data?.data[0] ?? null : null} {...handlers} onClose={() => setOpen(null)} />
+      <Modal open={missing} onClose={() => setOpen(null)} title="Finding not found" footer={<Button onClick={() => setOpen(null)}>Close</Button>}>
+        {opened.isError ? <ErrorState error={opened.error} onRetry={() => void opened.refetch()} />
+          : <p className="text-ink-2">This finding no longer exists. Its sightings may have aged out, or the device was removed. Search the list for its IP or MAC.</p>}
+      </Modal>
     </Card>
   )
 }

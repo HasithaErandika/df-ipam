@@ -110,17 +110,17 @@ func (r *importRun) row(tx pgx.Tx, line int, rec []string) {
 	}
 	id, action, err := r.target(tx, cells)
 	if err != nil {
-		r.skip(line, err.Error())
+		r.skip(line, describe(err))
 		return
 	}
 	in, err := r.input(tx, id, cells)
 	if err != nil {
-		r.skip(line, err.Error())
+		r.skip(line, describe(err))
 		return
 	}
 	sp, err := tx.Begin(r.c)
 	if err != nil {
-		r.skip(line, err.Error())
+		r.skip(line, describe(err))
 		return
 	}
 	t, _ := r.s.typeOf(in.Type)

@@ -25,6 +25,11 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	// Dates people pick are Sri Lankan calendar days: a date turned into a time
 	// (an expiry, a report's range) starts at midnight in Sri Lanka, not UTC.
 	cfg.ConnConfig.RuntimeParams["timezone"] = "Asia/Colombo"
+	// Safety nets, so a stuck query or a transaction left open can't hold a
+	// connection and its locks for ever. Requests stop sooner, at their own
+	// deadline; these catch background jobs. Generous, so no real work hits them.
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = "120s"
+	cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "300s"
 	cfg.MaxConns = 5
 	if n, err := strconv.Atoi(os.Getenv("DB_MAX_CONNS")); err == nil && n > 0 {
 		cfg.MaxConns = int32(n)

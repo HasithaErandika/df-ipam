@@ -14,11 +14,20 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 **Tabs are paths, not query strings.** Firewall › Import's kinds are `/firewall/import/networks`, `/devices`, `/servers` and `/links` (was `?show=links`; old links still work). A page tab now stays highlighted on the paths under it.
 
+**Database and security review** (no change in behaviour for people using the app).
+- **Indexes on foreign keys** (migration 000032). Deleting or archiving a segment, device, address, reservation or environment no longer scans every alert or request to check its references.
+- **Database timeouts.** Every connection has `statement_timeout` 120 s and `idle_in_transaction_session_timeout` 300 s, so a stuck background job (scanner, alert rules, email) can't hold a connection or its locks.
+- **No database error text on screen.** System › FortiGate › Test connection and the network links import showed a raw database error if one happened; they now show the usual "Something went wrong" with a reference, and the detail goes to the server log. Firewall and token problems are still shown as before.
+- **Checked, nothing to fix:** every transaction is rolled back or committed and every result set closed (no connection leaks); every table has row-level security; the app role can't change or delete audit rows and has no special powers; exports are protected against spreadsheet formulas; sign-in uses PKCE, a nonce and one-time state; `govulncheck` and `pnpm audit` find no known vulnerabilities.
+
+**Screens that no longer vanish when they can't load.** The dashboard's Network links card shows loading rows, and a "Couldn't load" line with **Try again** on failure; so do the linked network links on segment and register pages, and the severity counts on Alerts. A Discovery link to a finding that no longer exists (`?finding=…`) says so instead of opening nothing.
+
 **Fixes**
 - **Firewall › Import › Network links crashed** ("This page ran into a problem") when an IPsec tunnel had nothing to note, such as a dial-up tunnel without phase 2 selectors: its notes came as `null` instead of an empty list. They are always a list now, with a test. The tab also shows a loading state while it reads.
 - **Monitor said "No firewall connected" when the firewall was connected but couldn't be reached.** It now says it can't read the firewall, with the reason.
 - **`make apache-up` failed with `image "docker.io/library/df-ipam-backend:local": already exists`.** The `migrate` and `backend` services both built the same image in parallel. Only `backend` builds it now; `migrate` uses it (`pull_policy: never`), and `make docker-migrate` builds it first.
 - **Apache with `HOST_NETWORK=true`: the backend never became healthy** (`dial tcp 127.0.0.1:5432: connect: connection refused`). On the host network it reaches PostgreSQL on loopback, but only the dev setup published the database there. `docker-compose.apache-hostnet.yml` now publishes it on `127.0.0.1` (`POSTGRES_PORT`, default 5432), never on the LAN.
+- **Database tests used the old "Head Office" location,** so five failed after the seed started loading the real locations. They use `DFHO - Head Office` now.
 - **The Apache site file uses the real host name,** `df-atlas.dialogfinance.lk`, in place of the old `ipam.dialogfinance.lk` (`deploy/apache/df-ipam.conf`, and the config tests).
 
 **Locations in Network setup.** A **Locations** tab (`/network-setup/locations`) lists where network links start, with add, rename and remove, each confirmed. Locations were a text box in the Network links tab; they are edited only here now. A new system starts with **DFHO - Head Office**, **BCP - Nugegoda** and **DFKA - Kandy** (the seed replaces the old single "Head Office" only while nobody has changed it); this system's list was set to those three, with an audit record. Firewall › Import › Network links gets the same **+ New location** as the link form, so a link can be imported when its location isn't listed yet.

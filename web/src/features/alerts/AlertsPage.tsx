@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Badge, Button, Card, DataTable, FilterBar, FilterSelect, Input, none, PageHeader, PathTabs, SearchInput, SeverityBadge, Stack, StateBadge, type Column } from '../../components/ui'
+import { Badge, Button, Card, InlineError, DataTable, FilterBar, FilterSelect, Input, none, PageHeader, PathTabs, SearchInput, SeverityBadge, Stack, StateBadge, type Column } from '../../components/ui'
 import { get, post } from '../../lib/api'
 import { formatAgo, formatDateTime } from '../../lib/format'
 import { alertStatuses, alertTypes, label, options, severities } from '../../lib/labels'
@@ -47,6 +47,7 @@ export function AlertsPage() {
     <>
       <PageHeader title="Alerts" description="DF-Atlas only reports: it never blocks a device or changes DHCP. Alerts close by themselves when the cause is gone."
         actions={<><EmailPreferences /><Link to="/reports" className="text-[13px] font-medium text-accent hover:underline">Alert history report</Link></>} />
+      {summary.isError && <InlineError className="mb-3" what="the alert counts" error={summary.error} onRetry={() => void summary.refetch()} />}
       {summary.data && (
         <div className="mb-3 flex flex-wrap gap-2">
           {(['critical', 'high', 'medium', 'low'] as const).map((s) => (

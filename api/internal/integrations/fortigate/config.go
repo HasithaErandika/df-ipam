@@ -20,6 +20,9 @@ var ErrNoKey = errors.New("set SECRET_ENCRYPTION_KEY in api/.env before saving a
 // ErrSwitchedOff means an Admin switched the connection off: nothing reads the firewall.
 var ErrSwitchedOff = errors.New("the FortiGate connection is switched off in System > FortiGate")
 
+// ErrUndecryptable means the stored token was sealed with a key this server doesn't have.
+var ErrUndecryptable = errors.New("the stored FortiGate token can't be decrypted: save it again")
+
 // Config is the connection an Admin set up in Settings.
 type Config struct {
 	Active          bool   `json:"active"` // the whole connection; Enabled is only the schedule
@@ -78,7 +81,7 @@ func Load(ctx context.Context, conn db.Conn, keys *secrets.Keyring) (Config, err
 		if err == nil {
 			plain, derr := keys.Decrypt(raw, tok.Version, tokenAAD)
 			if derr != nil {
-				return cfg, errors.New("the stored FortiGate token can't be decrypted: save it again")
+				return cfg, ErrUndecryptable
 			}
 			cfg.token = string(plain)
 		}

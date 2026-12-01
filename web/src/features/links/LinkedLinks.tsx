@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Card, StateBadge } from '../../components/ui'
+import { Card, InlineError, StateBadge } from '../../components/ui'
 import { list, queryString } from '../../lib/api'
 import { useCan } from '../../lib/session'
 import type { NetworkLink } from '../../lib/types'
@@ -14,6 +14,10 @@ export function LinkedLinks({ segmentId, ip, title, card }: { segmentId?: string
   const allowed = useCan('links:view')
   const qs = queryString({ segmentId, ip, pageSize: 20 })
   const q = useQuery({ queryKey: ['/network-links', 'linked', qs], queryFn: () => list<NetworkLink>(`/network-links${qs}`), enabled: allowed })
+  if (q.isError) {
+    const failed = <InlineError what="the network links" error={q.error} onRetry={() => void q.refetch()} />
+    return card ? <Card className="mt-4" title="Network links"><div className="p-4">{failed}</div></Card> : failed
+  }
   if (!allowed || !q.data || q.data.data.length === 0) return null
   const rows = q.data.data
   const items = (

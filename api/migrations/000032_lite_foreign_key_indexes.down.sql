@@ -1,0 +1,9 @@
+DROP INDEX IF EXISTS alerts_device_idx;
+DROP INDEX IF EXISTS alerts_ip_address_idx;
+DROP INDEX IF EXISTS alerts_segment_idx;
+DROP INDEX IF EXISTS ip_addresses_reservation_idx;
+DROP INDEX IF EXISTS ip_requests_segment_idx;
+DROP INDEX IF EXISTS ip_requests_assigned_ip_idx;
+DROP INDEX IF EXISTS ip_requests_environment_idx;
+DROP INDEX IF EXISTS segments_default_environment_idx;
+DROP INDEX IF EXISTS reservations_owner_idx;

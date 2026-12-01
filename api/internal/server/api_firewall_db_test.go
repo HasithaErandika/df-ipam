@@ -86,7 +86,7 @@ func TestFirewallLinksAgainstDatabase(t *testing.T) {
 	}
 
 	// Confirm both. The tunnel is listed first and still finds its line.
-	business := map[string]any{"sourceSite": "Head Office", "purpose": "From the firewall", "linkRole": "primary", "criticality": "high"}
+	business := map[string]any{"sourceSite": "DFHO - Head Office", "purpose": "From the firewall", "linkRole": "primary", "criticality": "high"}
 	items := []map[string]any{{"key": "ipsec:HO-Partner", "action": "add"}, {"key": "interface:port1", "action": "add", "name": "HO Primary ILL"}, {"key": "interface:gone", "action": "add"}}
 	for _, it := range items {
 		for k, v := range business {

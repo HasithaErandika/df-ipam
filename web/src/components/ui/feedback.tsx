@@ -68,3 +68,14 @@ export function FormError({ error }: { error: unknown }) {
     </div>
   )
 }
+
+/** One line for a small panel whose data didn't load, so it doesn't just vanish. */
+export function InlineError({ what, error, onRetry, className }: { what: string; error: unknown; onRetry?: () => void; className?: string }) {
+  return (
+    <p role="alert" className={`flex flex-wrap items-center gap-x-2 text-[13px] text-danger ${className ?? ''}`}>
+      <AlertTriangle size={14} className="shrink-0" aria-hidden />
+      <span>Couldn't load {what}: {errorMessage(error)}</span>
+      {onRetry && <button type="button" onClick={onRetry} className="cursor-pointer font-medium text-accent hover:underline">Try again</button>}
+    </p>
+  )
+}

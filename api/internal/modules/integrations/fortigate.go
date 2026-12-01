@@ -2,12 +2,10 @@
 package integrations
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"dfipam/api/internal/audit"
 	"dfipam/api/internal/auth"
@@ -151,28 +149,6 @@ func saveSettings(c *gin.Context, tx pgx.Tx, in saveInput, values map[string]str
 }
 
 func quote(s string) string { return strconv.Quote(s) }
-
-// test checks the saved connection without recording anything.
-func (h *Handler) test(c *gin.Context) {
-	if h.sync == nil {
-		httpx.Fail(c, errOff)
-		return
-	}
-	cfg, err := fortigate.Load(c, h.conn, h.sync.Keys())
-	if err == nil {
-		var client *fortigate.Client
-		if client, err = cfg.Client(); err == nil {
-			ctx, cancel := context.WithTimeout(c, 20*time.Second)
-			defer cancel()
-			var name string
-			if name, err = client.Status(ctx); err == nil {
-				httpx.OK(c, http.StatusOK, gin.H{"ok": true, "firewall": name})
-				return
-			}
-		}
-	}
-	httpx.OK(c, http.StatusOK, gin.H{"ok": false, "error": err.Error()})
-}
 
 func (h *Handler) syncNow(c *gin.Context) {
 	if h.sync == nil {

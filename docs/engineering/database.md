@@ -9,6 +9,8 @@ PostgreSQL 16 in Docker (`docker-compose.yml`, volume `df-ipam-lite-db-data`). I
 - **Every table** has `ENABLE ROW LEVEL SECURITY`, a `dfipam_app_all` policy for `dfipam_app`, and explicit least-privilege grants. Row level security stays as a second layer if the app role is ever misused (migration 000001 also revokes everything from `anon` and `authenticated`, roles left from the Supabase days, where they exist).
 - **The audit row** is written in the same transaction as the change.
 - **All SQL is parameterised;** sort and filter fields are allowlisted. Never one query per row.
+- **Index every foreign key** to a table whose rows are deleted or archived (partial, `WHERE col IS NOT NULL`, for optional ones). Columns that point at users are the exception: users are deactivated, not deleted.
+- **Timeouts:** every connection the app opens (`db.Connect`) has `statement_timeout` 120 s and `idle_in_transaction_session_timeout` 300 s, so a stuck background job can't hold a connection or its locks. Requests stop sooner, at their 55 s deadline.
 
 ## Roles
 
@@ -97,5 +99,6 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | 000029 | Segment checks use `<<=` (inside or equal), so a /32 segment can hold its one address |
 | 000030 | `notifications.email_next_at`: a failed email waits 1, 2, 4, then 8 minutes before the next try |
 | 000031 | `notifications.email_mode` (now, digest or none) and `severity`; a notice with no user is an email for the team mailbox, never shown in an inbox |
+| 000032 | Indexes on foreign keys that had none: `alerts` (device, address, segment), `ip_addresses.reservation_id`, `ip_requests` (segment, assigned address, environment), `segments.default_environment_id`, `reservations.owner_id` |
 
 The seed (`make seed`, safe to repeat) loads the five environments and default settings.
