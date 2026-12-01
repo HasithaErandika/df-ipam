@@ -1,21 +1,14 @@
-import { formatCount } from '../../lib/format'
-import type { FirewallLive, LinkDashboard, LinkSettings } from '../../lib/types'
+import type { LinkDashboard, LinkSettings } from '../../lib/types'
 import { formatMoney, linkStatuses, typeName } from '../links/labels'
 
 const statusColor: Record<string, string> = { active: 'var(--ok)', pending: 'var(--meter-warning)', inactive: 'var(--line-strong)', terminated: 'var(--danger)' }
 
-/** Network links: how many are in service, the tunnels the firewall sees, types and cost. */
-export function LinksSummary({ l, fw, settings }: { l: LinkDashboard; fw?: FirewallLive; settings?: LinkSettings }) {
-  const tunnelsUp = fw ? fw.tunnels.filter((t) => t.phaseUp > 0).length : null
+/** Network links: by status and type, providers and sites, and contracts. In service is the tile; tunnels up are in Firewall live. */
+export function LinksSummary({ l, settings }: { l: LinkDashboard; settings?: LinkSettings }) {
   const types = [...l.byType].sort((a, b) => b.count - a.count).slice(0, 4)
   const max = Math.max(...types.map((t) => t.count), 1)
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        {[['In service', `${l.totals.active}/${l.totals.total}`], ['VPN tunnels', formatCount(l.totals.vpn)], ['Tunnels up', tunnelsUp == null ? '—' : `${tunnelsUp}/${fw!.tunnels.length}`]].map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-surface-2 py-2"><div className="text-[11px] text-ink-3">{k}</div><div className="text-[17px] font-semibold text-ink tabular-nums">{v}</div></div>
-        ))}
-      </div>
       <div>
         <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full bg-track" role="img" aria-label={l.byStatus.map((s) => `${linkStatuses[s.key]} ${s.count}`).join(', ')}>
           {l.byStatus.map((s) => <div key={s.key} title={`${linkStatuses[s.key]}: ${s.count}`} style={{ flex: s.count, backgroundColor: statusColor[s.key] }} />)}

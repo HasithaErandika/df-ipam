@@ -1,4 +1,4 @@
-import { Activity, BellRing, Cable, Gauge, HeartPulse, Inbox, KeyRound, MonitorSmartphone, Network, ServerCrash, ShieldQuestion, Siren, Sparkles } from 'lucide-react'
+import { Activity, BellRing, Cable, Gauge, HeartPulse, Inbox, MonitorSmartphone, Network, ServerCrash, ShieldQuestion, Siren, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ErrorState, SkeletonRows } from '../../components/ui'
@@ -73,16 +73,14 @@ export function MonitorPage() {
               <Tile icon={ServerCrash} label="Servers down" value={down} state={down ? 'danger' : 'ok'} hint={`${formatCount(d.servers.reduce((n, s) => n + s.total, 0))} monitored`} />
               <Tile icon={ShieldQuestion} label="Unknown devices" value={formatCount(d.totals.unknownDevices)} state={d.totals.unknownDevices ? 'warn' : 'ok'} hint="Seen, never approved" />
               <Tile icon={MonitorSmartphone} label="Devices to review" value={formatCount(d.totals.pendingDevices)} state={d.totals.pendingDevices ? 'warn' : 'ok'} hint={`${formatCount(d.totals.online)} online now`} />
-              {fw && <Tile icon={KeyRound} label="VPN users online" value={formatCount(fw.vpnUsers.length)} state="neutral" hint={`${fw.vpnUsers.filter((u) => u.kind === 'ssl').length} SSL · ${fw.vpnUsers.filter((u) => u.kind === 'ipsec').length} IPsec`} />}
-              {m.links.data
-                ? <Tile icon={Cable} label="Network links" value={`${m.links.data.totals.active}/${m.links.data.totals.total}`} state={tunnelsDown + linesDown ? 'danger' : 'ok'}
-                    hint={tunnelsDown + linesDown ? `${tunnelsDown + linesDown} down on the firewall` : 'In service'} />
-                : <Tile icon={Sparkles} label="New in the last hour" value={formatCount(d.totals.newLastHour)} state="neutral" hint="Devices first seen" />}
+              <Tile icon={Sparkles} label="New in the last hour" value={formatCount(d.totals.newLastHour)} state="neutral" hint="Devices first seen" />
+              {m.links.data && <Tile icon={Cable} label="Network links" value={`${m.links.data.totals.active}/${m.links.data.totals.total}`} state={tunnelsDown + linesDown ? 'danger' : 'ok'}
+                hint={tunnelsDown + linesDown ? `${tunnelsDown + linesDown} down on the firewall` : 'In service'} />}
               <Tile icon={Inbox} label="Waiting for someone" value={formatCount(waiting)} state={waiting ? 'warn' : 'ok'} hint={expiring ? `${expiring} contracts within 30 days` : 'Decisions, requests, holds'} />
             </div>
 
             <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-12">
-              {m.canNetwork && <Panel icon={Network} title="Networks" note={`${formatCount(segs.length)} segments`} className="xl:col-span-5"><NetworksByKind segments={segs} d={d} /></Panel>}
+              {m.canNetwork && <Panel icon={Network} title="Networks" note={`${formatCount(segs.length)} segments`} className="xl:col-span-5"><NetworksByKind segments={segs} /></Panel>}
               <Panel icon={BellRing} title="Open alerts" note="by severity" className="xl:col-span-3"><AlertsDonut d={d} /></Panel>
               <Panel icon={HeartPulse} title="Server health" note="by environment" className={m.canNetwork ? 'xl:col-span-4' : 'xl:col-span-9'}><ServerHealth d={d} /></Panel>
             </div>
@@ -91,7 +89,7 @@ export function MonitorPage() {
               <Panel icon={Activity} title="Firewall live" note={fw ? `${fw.firewall} · updated ${formatAgo(fw.at)} · last 15 minutes` : 'last 15 minutes'} className={m.links.data ? 'xl:col-span-6' : 'xl:col-span-9'}>
                 {fw ? <FirewallLivePanel points={m.traffic} fw={fw} /> : <p className="py-4 text-[13px] text-ink-3">{firewallNote(m.canLinks, m.firewall.error, m.firewall.isPending)}</p>}
               </Panel>
-              {m.links.data && <Panel icon={Cable} title="Network links" note="by status and type" className="xl:col-span-3"><LinksSummary l={m.links.data} fw={fw} settings={m.linkSettings.data} /></Panel>}
+              {m.links.data && <Panel icon={Cable} title="Network links" note="by status and type" className="xl:col-span-3"><LinksSummary l={m.links.data} settings={m.linkSettings.data} /></Panel>}
               <Panel icon={Gauge} title="DHCP pool use" note="fullest first" className="xl:col-span-3"><Pools d={d} /></Panel>
             </div>
           </>
