@@ -32,7 +32,7 @@ import (
 const shutdownWait = 25 * time.Second
 
 // version is DF-Atlas's release, the same as web/package.json and api/openapi.yaml.
-const version = "1.0.0"
+const version = "1.0.1"
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))

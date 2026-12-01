@@ -16,6 +16,7 @@ import { DiscoverySummary } from './DiscoverySummary'
 import { FindingDetails } from './FindingDetails'
 import { attentionRow, findingColumns } from './findingColumns'
 import { ScanStatusPanel, ScanSummary } from './ScanSummary'
+import { NetworkMap } from './NetworkMap'
 import { SegmentsOverview } from './SegmentsOverview'
 
 const kinds = [
@@ -83,12 +84,12 @@ function Findings() {
 }
 
 export function DiscoveryPage() {
-  const tab = useRouteTab(['discovery', 'segments', 'scans'])
+  const tab = useRouteTab(['discovery', 'segments', 'map', 'scans'])
   return (
     <>
       <PageHeader title="Discovery" description="Everything the scanner and the firewall have seen. Evidence only: the register changes only when a person decides." actions={<ScanSummary compact />} />
-      <PathTabs base="/discovery" tabs={[{ key: 'discovery', label: 'Findings' }, { key: 'segments', label: 'Segments' }, { key: 'scans', label: 'Scan status' }]} />
-      {tab === 'scans' ? <ScanStatusPanel /> : tab === 'segments' ? <SegmentsOverview /> : <Findings />}
+      <PathTabs base="/discovery" tabs={[{ key: 'discovery', label: 'Findings' }, { key: 'segments', label: 'Segments' }, { key: 'map', label: 'Map' }, { key: 'scans', label: 'Scan status' }]} />
+      {tab === 'scans' ? <ScanStatusPanel /> : tab === 'segments' ? <SegmentsOverview /> : tab === 'map' ? <NetworkMap /> : <Findings />}
     </>
   )
 }

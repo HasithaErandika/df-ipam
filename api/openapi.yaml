@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DF-Atlas API
-  version: 1.0.0
+  version: 1.0.1
   description: Every implemented route. A test fails if a route is missing. See docs/product/ for what each part does.
 servers:
   - url: /api/v1
@@ -181,6 +181,12 @@ paths:
       summary: "Counts of findings in a segment and time window: total, needing action, undecided devices, with alerts, known and new"
       description: "Permission: inventory:view."
       parameters: [{ name: segmentId, in: query, schema: { type: string } }, { name: seen, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /discovery/map:
+    get:
+      summary: "The network map: every segment, its gateway first, and the addresses seen in a time window (up to 150 per segment, with the full count)"
+      description: "Permission: inventory:view."
+      parameters: [{ name: seen, in: query, schema: { type: string } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /devices:
     get:

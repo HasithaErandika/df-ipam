@@ -2,6 +2,14 @@
 
 What changed, day by day, on branch `lite`. Newest first. The specification is in [product/](product/overview.md); what is and isn't built is in [status.md](status.md).
 
+## 2026-12-01
+
+**DF-Atlas 1.0.1** (`web/package.json`, `api/openapi.yaml`, the server's start-up log): the network map and the development mock FortiGate below.
+
+**Network map** ([discovery.md](product/discovery.md#network-map)). Discovery has a **Map** tab: each segment hangs on what routes it (the FortiGate interface that is its gateway, with up or down, or the router whose MAC answers at the gateway), with every address the scanner saw on it as its device icon, coloured by state (known, not in the register, unknown device, open alerts, not answering). **By type** counts each segment's devices by kind. Window: connected now, 24 h or 7 days; up to 150 addresses per segment. Selecting an icon opens its finding. It is a logical map from scans, not cabling. Drawn as a tree from left to right (down on a phone), with search, segment type, and Needs attention only. New read-only endpoint `GET /discovery/map` (`inventory:view`); no schema change.
+
+**Mock FortiGate for development** (`api/cmd/mockfortigate`, `make mock-fortigate`). A stand-in FortiGate that answers DF-Atlas's read-only API calls with an invented firewall built around your segments: an interface per segment gateway (one in a few down), two WAN ports, IPsec tunnels, SD-WAN health, SSL VPN users, and ARP entries and DHCP leases for made-up laptops, phones, printers, cameras and VMs that come and go every 10 minutes. Self-signed HTTPS on 127.0.0.1:8443, token `mock-token`. It refuses to run with `APP_ENV=production`. Invented MACs have `df` as their fourth byte; `make mock-fortigate-clean` deletes the sightings, alerts and undecided devices it caused.
+
 ## 2026-11-26
 
 **Report PDFs and Excel files fit their content.**

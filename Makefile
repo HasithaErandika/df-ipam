@@ -13,7 +13,7 @@ COMPOSE := docker compose
 
 .PHONY: help setup env-check dev backend web apache-up apache-web \
         docker-build docker-up docker-down docker-restart docker-logs docker-ps docker-migrate \
-        db-up db-down db-shell db-reset db-backup admin \
+        db-up db-down db-shell db-reset db-backup admin mock-fortigate mock-fortigate-clean \
         migrate-up migrate-down migrate-version seed db-setup lint-size \
         build build-api build-web test test-api test-db test-web lint lint-api lint-web vuln fmt clean
 
@@ -103,6 +103,26 @@ seed: ## Load default environments and settings (safe to repeat)
 	@$(LOAD_ENV) cd api && go run ./cmd/seed
 
 db-setup: migrate-up seed ## Migrate, then seed
+
+# Development only: a stand-in FortiGate that reports invented devices, so the
+# Firewall and Discovery screens can be seen with data. Never use it in production.
+MOCK_MACS := mac::text LIKE '__:__:__:df:%'
+mock-fortigate: ## Dev only: run a mock FortiGate built around your segments on https://127.0.0.1:8443 (token mock-token)
+	@$(LOAD_ENV) [ "$${APP_ENV:-}" != production ] || { echo "Not in production"; exit 1; }; mkdir -p $(BIN); \
+	$(COMPOSE) exec -T db psql -qAt -U postgres -d "$${POSTGRES_DB:-dfipam}" -c "SELECT COALESCE(json_agg(json_build_object('name', name, 'kind', kind, \
+	  'network', network::text, 'gateway', host(gateway), 'vlan', vlan, 'dhcpStart', host(dhcp_start), 'dhcpEnd', host(dhcp_end)) ORDER BY name), '[]') FROM segments" > $(BIN)/mock-segments.json
+	@echo "In DF-Atlas: System > FortiGate, address https://$${MOCK_LISTEN:-127.0.0.1:8443}, token mock-token, certificate check off."
+	@echo "It reports invented devices: run make mock-fortigate-clean when you are done."
+	cd api && go run ./cmd/mockfortigate -segments bin/mock-segments.json -listen "$${MOCK_LISTEN:-127.0.0.1:8443}"
+
+mock-fortigate-clean: ## Dev only: delete what the mock FortiGate reported (sightings, alerts, undecided devices)
+	@$(LOAD_ENV) [ "$${APP_ENV:-}" != production ] || { echo "Not in production"; exit 1; }; \
+	$(COMPOSE) exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d "$${POSTGRES_DB:-dfipam}" \
+	  -c "BEGIN" \
+	  -c "DELETE FROM alerts WHERE $(MOCK_MACS) OR ip IN ('10.212.134.200', '10.212.134.201', '10.212.140.5')" \
+	  -c "DELETE FROM sightings WHERE $(MOCK_MACS) OR (source = 'vpn' AND vpn_user LIKE 'demo.user%')" \
+	  -c "DELETE FROM devices WHERE $(MOCK_MACS) AND status <> 'approved'" \
+	  -c "COMMIT" && echo "Removed what the mock FortiGate reported. Turn the FortiGate connection off in System > FortiGate."
 
 admin: ## Make someone an Administrator by work email: make admin EMAIL=name@dialogfinance.lk
 	@$(LOAD_ENV) cd api && go run ./cmd/admin -email "$(EMAIL)"

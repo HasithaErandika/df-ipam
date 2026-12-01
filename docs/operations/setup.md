@@ -67,6 +67,8 @@ The scanner sees MAC addresses only on networks the server itself is on. With `H
 | `make test-db` | Database and API tests on a throwaway database |
 | `make db-shell` | `psql` as the owner |
 | `make db-reset CONFIRM=yes` | **Delete all local data** and start empty |
+| `make mock-fortigate` | **Development only.** A mock FortiGate around your segments, on `https://127.0.0.1:8443` (token `mock-token`): connect it in System › FortiGate with the certificate check off. It reports invented devices and refuses to run with `APP_ENV=production` |
+| `make mock-fortigate-clean` | Delete what the mock reported: sightings, alerts and undecided devices with `df` as the MAC's fourth byte |
 
 A restart doesn't scan straight away: the first scan waits until the scan interval has passed since the last one. Use **Scan now** to scan at once.
 

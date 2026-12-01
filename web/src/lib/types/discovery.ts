@@ -133,3 +133,17 @@ export interface ScanStatus {
   serverAddresses: number
   segments: { id: string; name: string; found: number; error?: string; durationMs: number; scannedAt: string }[]
 }
+
+/** One address on the network map (GET /discovery/map): evidence, with register and device state beside it. */
+export interface MapNode {
+  id: string; ip: string; mac: string | null; name: string; hostname: string
+  vendor: string; nicVendor: string; maker: string; model: string; deviceKind: string; osHint: string; openPorts: number[] | null
+  source: string; platform: string; online: boolean; isGateway: boolean; isPrivateMac: boolean
+  registered: boolean; deviceStatus: DeviceStatus | null; known: boolean; alerting: boolean
+}
+
+/** A segment on the network map: its gateway first among the nodes, cut at 150 with the full count in total. */
+export interface MapSegment {
+  id: string; name: string; kind: SegmentKind; vlan: number | null; network: string; gateway: string | null
+  total: number; nodes: MapNode[]
+}
