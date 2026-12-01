@@ -60,7 +60,7 @@ docker-ps: ## Show container status
 	@$(LOAD_ENV) $(COMPOSE) ps -a
 
 docker-migrate: ## Apply migrations and seed in the Docker database
-	@$(LOAD_ENV) $(COMPOSE) run --rm migrate
+	@$(LOAD_ENV) $(COMPOSE) build backend && $(COMPOSE) run --rm migrate
 
 
 

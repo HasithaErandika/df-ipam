@@ -6,9 +6,9 @@
 name: df-ipam
 
 x-backend: &backend
+  # Built once, by the backend service. Two services building one tag in parallel
+  # fail with "image already exists".
   image: df-ipam-backend:local
-  build:
-    context: ./api
   read_only: true
   # /tmp lives in memory: capped so a large upload can't fill it.
   tmpfs: ['/tmp:size=128m']
@@ -58,6 +58,8 @@ services:
   # Runs once and exits. The backend waits for it.
   migrate:
     <<: *backend
+    # Uses the image the backend service builds; never pulled.
+    pull_policy: never
     command: [sh, -c, /app/migrate up && /app/seed]
     environment:
       MIGRATION_DATABASE_URL: &owner-url postgres://postgres:${POSTGRES_PASSWORD:?use make, or set it in api/.env}@db:5432/${POSTGRES_DB:-dfipam}?sslmode=disable
@@ -69,6 +71,8 @@ services:
   # optional FortiGate reader in the same process.
   backend:
     <<: *backend
+    build:
+      context: ./api
     command: [/app/server]
     cap_add: [NET_RAW]
     restart: unless-stopped

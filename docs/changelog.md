@@ -17,6 +17,7 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 **Fixes**
 - **Firewall › Import › Network links crashed** ("This page ran into a problem") when an IPsec tunnel had nothing to note, such as a dial-up tunnel without phase 2 selectors: its notes came as `null` instead of an empty list. They are always a list now, with a test. The tab also shows a loading state while it reads.
 - **Monitor said "No firewall connected" when the firewall was connected but couldn't be reached.** It now says it can't read the firewall, with the reason.
+- **`make apache-up` failed with `image "docker.io/library/df-ipam-backend:local": already exists`.** The `migrate` and `backend` services both built the same image in parallel. Only `backend` builds it now; `migrate` uses it (`pull_policy: never`), and `make docker-migrate` builds it first.
 
 **Locations in Network setup.** A **Locations** tab (`/network-setup/locations`) lists where network links start, with add, rename and remove, each confirmed. Locations were a text box in the Network links tab; they are edited only here now. A new system starts with **DFHO - Head Office**, **BCP - Nugegoda** and **DFKA - Kandy** (the seed replaces the old single "Head Office" only while nobody has changed it); this system's list was set to those three, with an audit record. Firewall › Import › Network links gets the same **+ New location** as the link form, so a link can be imported when its location isn't listed yet.
 
