@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { FileSpreadsheet, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Button, Card, FormError, Notice, PageHeader, Switch } from '../../components/ui'
+import { Button, Card, FormError, Notice, Switch } from '../../components/ui'
 import { download, upload } from '../../lib/api'
 import { useInvalidate } from '../../lib/queries'
 import type { LinkImportResult } from '../../lib/types'
@@ -11,11 +11,14 @@ import { linkKeys } from './queries'
 const box = 'max-h-72 overflow-y-auto rounded-md border border-line'
 const th = 'sticky top-0 bg-surface-2 px-3 py-1.5 text-left text-[11px] font-semibold tracking-[.04em] text-ink-3 uppercase'
 
-/** Bring links in from Excel in checked steps, and take them out. */
+/**
+ * Network setup > Link import / export: bring links in from Excel in checked
+ * steps, and take them out.
+ */
 export function ImportExportPage() {
   return (
     <>
-      <PageHeader title="Import / Export" description="Excel files hold one link per row. Exports respect what you may see: costs and contracts only for people with commercial access." />
+      <p className="mb-3 text-[13px] text-ink-3">Excel files hold one network link per row. Exports respect what you may see: costs and contracts only for people with commercial access.</p>
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <ImportCard />
         <div className="space-y-4">

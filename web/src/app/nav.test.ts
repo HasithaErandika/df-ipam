@@ -18,7 +18,7 @@ const network = ['Discovery', 'Servers', 'Devices', 'Alerts']
 const firewallAll = ['Live', 'Import']
 const firewallEdit = ['Live', 'Import']
 const firewallView = ['Live']
-const links = ['Overview', 'All Network Links', 'Service Providers', 'Contract Renewals', 'Import / Export']
+const links = ['Overview', 'All Network Links', 'Service Providers', 'Contract Renewals']
 const readLinks = ['Overview', 'All Network Links', 'Service Providers']
 
 describe('the menu follows the role', () => {
@@ -58,7 +58,8 @@ describe('canOpen', () => {
     expect(canOpen('/network-links/new', roles.viewer)).toBe(false)
     expect(canOpen('/network-links/renewals', roles.viewer)).toBe(false)
     expect(canOpen('/network-links/renewals', roles.security_auditor)).toBe(true)
-    expect(canOpen('/network-links/import-export', roles.network_engineer)).toBe(true)
+    expect(canOpen('/network-setup/link-import-export', roles.network_engineer)).toBe(true)
+    expect(canOpen('/network-setup/link-import-export', roles.viewer)).toBe(false)
   })
 
   it('always opens the dashboard', () => {

@@ -51,7 +51,7 @@ export function LinksOverviewPage() {
   const q = useQuery({ queryKey: ['/network-links', 'dashboard'], queryFn: () => get<LinkDashboard>('/network-links/dashboard'), refetchInterval: 60_000 })
   const header = <><LinkFormModal open={adding} onClose={() => setAdding(false)} onSaved={(id) => navigate(`/network-links/${id}`)} /><PageHeader title="Network links" description="Administrative records of the company's connectivity. Status says whether a link is in service, not whether it is up right now: monitoring tools show that."
     actions={<>
-      {canImport && <Button onClick={() => navigate('/network-links/import-export')}><Upload size={14} aria-hidden />Import</Button>}
+      {canImport && <Button onClick={() => navigate('/network-setup/link-import-export')}><Upload size={14} aria-hidden />Import</Button>}
       {canCreate && <Button variant="primary" onClick={() => setAdding(true)}><Plus size={14} aria-hidden />Add network link</Button>}
     </>} /></>
   if (q.isPending) return <>{header}<Card><SkeletonRows rows={8} /></Card></>

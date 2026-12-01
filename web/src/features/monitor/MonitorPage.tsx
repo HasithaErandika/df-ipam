@@ -2,12 +2,22 @@ import { Activity, BellRing, Cable, Gauge, HeartPulse, Inbox, KeyRound, MonitorS
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ErrorState, SkeletonRows } from '../../components/ui'
+import { errorMessage } from '../../lib/api'
 import { formatAgo, formatCount } from '../../lib/format'
+import { notConnected } from '../firewall/LiveView'
 import { AlertsDonut, Panel, Pools, ServerHealth, Tile, Traffic } from './MonitorPanels'
 import { NetworksByKind } from './NetworksPanel'
 import { MonitorHeader } from './MonitorHeader'
 import { LinksSummary } from './MorePanels'
 import { useClock, useMonitorData } from './useMonitorData'
+
+/** Why there is no live traffic: no permission, still reading, not connected, or the firewall can't be reached. */
+function firewallNote(canLinks: boolean, error: unknown, pending: boolean): string {
+  if (!canLinks) return 'Live traffic needs the See network links permission.'
+  if (!error) return pending ? 'Reading the firewall…' : 'No reading from the firewall yet.'
+  if (notConnected(error)) return 'No firewall connected. Connect the FortiGate in System > FortiGate to see live traffic.'
+  return `Can't read the firewall: ${errorMessage(error).replace(/\.?$/, ".")} Check it in System > FortiGate.`
+}
 
 /**
  * The monitor view, for a TV on the wall: summary charts only, sized to one
@@ -78,7 +88,7 @@ export function MonitorPage() {
 
             <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-12">
               <Panel icon={Activity} title="WAN traffic" note={fw ? `${fw.firewall} · ${formatAgo(fw.at)}` : 'last 15 minutes'} className={m.links.data ? 'xl:col-span-6' : 'xl:col-span-8'}>
-                {fw ? <Traffic points={m.traffic} live={fw} /> : <p className="py-4 text-[13px] text-ink-3">{m.canLinks ? 'No firewall connected. Connect the FortiGate in System > FortiGate to see live traffic.' : 'Live traffic needs the See network links permission.'}</p>}
+                {fw ? <Traffic points={m.traffic} live={fw} /> : <p className="py-4 text-[13px] text-ink-3">{firewallNote(m.canLinks, m.firewall.error, m.firewall.isPending)}</p>}
               </Panel>
               {m.links.data && <Panel icon={Cable} title="Network links" note="by status and type" className="xl:col-span-3"><LinksSummary l={m.links.data} fw={fw} settings={m.linkSettings.data} /></Panel>}
               <Panel icon={Gauge} title="DHCP pool use" note="fullest first" className={m.links.data ? 'xl:col-span-3' : 'xl:col-span-4'}><Pools d={d} /></Panel>

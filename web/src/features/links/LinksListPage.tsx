@@ -71,7 +71,7 @@ export function LinksListPage() {
     <>
       <PageHeader title="All network links" description="Internet lines, VPN tunnels, leased lines and third-party connections. Status is administrative: it says whether a link is in service, not whether it is up right now."
         actions={<>
-          {can.io && <Button onClick={() => navigate('/network-links/import-export')}><Upload size={14} aria-hidden />Import</Button>}
+          {can.io && <Button onClick={() => navigate('/network-setup/link-import-export')}><Upload size={14} aria-hidden />Import</Button>}
           {can.io && <ExportMenu path="/network-links/export" params={exportFilters} name="network-links" />}
           {can.create && <Button variant="primary" onClick={() => navigate('/network-links/new')}><Plus size={14} aria-hidden />Add network link</Button>}
         </>} />

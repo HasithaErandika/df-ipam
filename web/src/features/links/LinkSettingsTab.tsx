@@ -8,7 +8,7 @@ import { useInvalidate } from '../../lib/queries'
 import type { LinkSettings, LinkType } from '../../lib/types'
 import { useLinkSettings } from './queries'
 
-/** Network setup > Network links: link types, sites, reminder days and the USD rate. */
+/** Network setup > Network links: link types, reminder days and the USD rate. Locations have their own tab. */
 export function LinkSettingsTab() {
   const q = useLinkSettings()
   if (q.isPending) return <Card><SkeletonRows rows={6} /></Card>
@@ -20,7 +20,6 @@ const keyFrom = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, '_
 
 function SettingsForm({ start }: { start: LinkSettings }) {
   const [types, setTypes] = useState<LinkType[]>(start.types)
-  const [sites, setSites] = useState(start.sites.join('\n'))
   const [days, setDays] = useState(start.reminderDays.join(', '))
   const [rate, setRate] = useState(start.usdRate == null ? '' : String(start.usdRate))
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -28,7 +27,7 @@ function SettingsForm({ start }: { start: LinkSettings }) {
   const confirmSave = useConfirmSave()
   const body = (): LinkSettings => ({
     types: types.map((t) => ({ ...t, label: t.label.trim() })),
-    sites: sites.split('\n').map((s) => s.trim()).filter(Boolean),
+    sites: start.sites, // edited in Network setup > Locations
     reminderDays: days.split(/[\s,;]+/).filter(Boolean).map(Number),
     usdRate: rate.trim() === '' ? null : Number(rate),
   })
@@ -44,9 +43,9 @@ function SettingsForm({ start }: { start: LinkSettings }) {
       setErrors({ reminderDays: 'Use whole numbers of days, such as 90, 60, 30, 7, 0.', usdRate: 'Enter a number, or leave it empty.' })
       return
     }
-    const changes = listChanges({ types: start.types.map((t) => `${t.label}${t.active ? '' : ' (off)'}`), sites: start.sites, days: start.reminderDays, rate: start.usdRate },
-      { types: b.types.map((t) => `${t.label}${t.active ? '' : ' (off)'}`), sites: b.sites, days: b.reminderDays, rate: b.usdRate },
-      { types: 'Link types', sites: 'Sites', days: 'Reminder days', rate: 'LKR per USD' })
+    const changes = listChanges({ types: start.types.map((t) => `${t.label}${t.active ? '' : ' (off)'}`), days: start.reminderDays, rate: start.usdRate },
+      { types: b.types.map((t) => `${t.label}${t.active ? '' : ' (off)'}`), days: b.reminderDays, rate: b.usdRate },
+      { types: 'Link types', days: 'Reminder days', rate: 'LKR per USD' })
     void confirmSave('network link settings', () => save.mutate(), 'New choices apply to links from now on, and reminders follow the new days.', changes)
   }
   const setType = (i: number, patch: Partial<LinkType>) => setTypes(types.map((t, j) => (i === j ? { ...t, ...patch } : t)))
@@ -67,11 +66,6 @@ function SettingsForm({ start }: { start: LinkSettings }) {
         {errors.types && <p role="alert" className="px-4 pb-3 text-[13px] text-danger">{errors.types}</p>}
       </Card>
       <div className="space-y-4">
-        <Card title="Sites">
-          <div className="p-4"><Field label="Locations links start from, one per line" htmlFor="link-sites" error={errors.sites}>
-            <textarea id="link-sites" className="min-h-28 w-full rounded-[5px] border border-line-strong bg-surface-2 px-2.5 py-2 text-[13px] text-ink focus:border-accent focus:bg-surface focus:outline-none" value={sites} onChange={(e) => setSites(e.target.value)} />
-          </Field></div>
-        </Card>
         <Card title="Contract reminders and currency">
           <div className="space-y-3 p-4">
             <Field label="Remind this many days before expiry" htmlFor="link-days" error={errors.reminderDays} hint="0 is the expiry date itself. Each reminder goes once per contract.">

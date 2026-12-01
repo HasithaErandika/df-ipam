@@ -15,7 +15,7 @@ The **Network Links** menu section. Adding a link isn't a menu item: **Add netwo
 | Edit | `/network-links/<id>/edit` | The form, filled in, in a dialog over the link's page. Saving lists every change and asks first | `links:edit` |
 | Service Providers | `/network-links/providers` | Providers with contacts and link counts; add, edit, switch off | `links:view` (changes: `links:providers`) |
 | Contract Renewals | `/network-links/renewals` | Contracts ending within 30, 60, 90 days, 6 months or a year, and those already ended on links still in use, with notice periods and officers | `links:commercial_view` |
-| Import / Export | `/network-links/import-export` | Export, the import template, and the import | `links:import_export` |
+| Import / Export | `/network-setup/link-import-export` (Network setup › Link import / export; the old `/network-links/import-export` address opens it) | Export, the import template, and the import. Network setup opens for this permission alone, showing only this tab | `links:import_export` |
 
 The segment page lists the links on that subnet (its WAN subnet, one of the link's segments, or a WAN or gateway address inside it). A register entry's details list the links using that address (WAN IP, gateway, or inside the public range). Both show only to people with `links:view`.
 
@@ -81,7 +81,9 @@ Every change is in the audit log in the same transaction: added, changed (each f
 
 ## Master data
 
-**Network setup > Network links** (`network:manage`): the link types (name, whether it is a VPN type, in use or switched off; a type links use can't be removed), the sites links start from, the reminder days, and the approved LKR per USD rate. Changes are confirmed and audited.
+**Network setup > Network links** (`network:manage`): the link types (name, whether it is a VPN type, in use or switched off; a type links use can't be removed), the reminder days, and the approved LKR per USD rate. Changes are confirmed and audited.
+
+**Network setup > Locations** (`network:manage`, `/network-setup/locations`): the sites links start from, from 1 to 100, each listed once. A new system starts with **DFHO - Head Office**, **BCP - Nugegoda** and **DFKA - Kandy**; the seed never changes a list someone has edited. Add, rename and remove, each confirmed and audited. A renamed or removed location stays on links already recorded there until someone edits them. People with `network:manage` can also add one from the source location field, in the link form and in Firewall › Import.
 
 ## Permissions
 

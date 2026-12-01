@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { Card, EmptyState, useConfirm } from '../../components/ui'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Card, EmptyState, SkeletonRows, useConfirm } from '../../components/ui'
 import { errorMessage, get } from '../../lib/api'
 import { inventoryKeys, useInvalidate } from '../../lib/queries'
 import { useCan } from '../../lib/session'
@@ -27,7 +27,9 @@ export interface ReviewProps { inv: FirewallInventory; busy: boolean; onSave: (t
 export function FirewallImport() {
   const confirm = useConfirm()
   const refresh = useInvalidate(...inventoryKeys)
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const { kind } = useParams()
+  const navigate = useNavigate()
   const [results, setResults] = useState<SavedItem[] | null>(null)
   const canAddLinks = useCan('links:create')
   const canEditLinks = useCan('links:edit')
@@ -64,7 +66,10 @@ export function FirewallImport() {
     ...(can.inventory ? [{ value: 'devices', text: 'Devices', count: counts.devices }, { value: 'servers', text: 'Servers', count: counts.servers }] : []),
     ...(can.links ? [{ value: 'links', text: 'Network links', count: counts.links }] : []),
   ]
-  const show = tabs.some((t) => t.value === params.get('show')) ? params.get('show')! : tabs[0]?.value
+  const show = tabs.some((t) => t.value === kind) ? kind! : tabs[0]?.value
+  // 1.0.1 kept the kind in ?show=; such links open the same tab as a path.
+  const legacy = params.get('show')
+  if (legacy && !kind) return <Navigate to={`/firewall/import/${encodeURIComponent(legacy)}`} replace />
   const busy = inventory.isPending || links.isPending
   const source = inv ?? review
 
@@ -76,8 +81,9 @@ export function FirewallImport() {
     <div className="space-y-4">
       <SourceBar firewall={source.firewall} at={source.at} busy={busy} onFetch={fetchAll} problems={inv?.problems ?? []} />
       {results && <SavedResults items={results} onClose={() => setResults(null)} />}
-      <KindTabs value={show} tabs={tabs} onChange={(v) => setParams({ show: v }, { replace: true })} />
+      <KindTabs value={show} tabs={tabs} onChange={(v) => void navigate(`/firewall/import/${v}`)} />
       {error ? <FetchError error={error} /> : null}
+      {show === 'links' && links.isPending && <Card><SkeletonRows rows={4} /></Card>}
       {show === 'links' && review && <LinksReview review={review} onSaved={(r) => { setResults(r); links.mutate() }} />}
       {inv && show === 'networks' && <NetworksReview {...props} />}
       {inv && show === 'devices' && <DevicesReview {...props} />}

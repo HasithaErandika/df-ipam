@@ -28,7 +28,9 @@ func TestSettingsAreJSON(t *testing.T) {
 
 func TestSQLIsRepeatable(t *testing.T) {
 	for _, line := range strings.Split(strings.TrimSpace(SQL()), "\n") {
-		if !strings.Contains(line, "ON CONFLICT") {
+		// An insert that keeps what is there, or an update only of a value nobody has changed.
+		guarded := strings.HasPrefix(line, "UPDATE") && strings.Contains(line, "updated_by IS NULL")
+		if !strings.Contains(line, "ON CONFLICT") && !guarded {
 			t.Errorf("not repeatable: %s", line)
 		}
 	}
@@ -45,4 +47,17 @@ func TestEmailStartsDisabled(t *testing.T) {
 		}
 	}
 	t.Fatal("email.enabled is not seeded")
+}
+
+func TestLocationsAreDialogFinanceSites(t *testing.T) {
+	var sites []string
+	if err := json.Unmarshal([]byte(Locations), &sites); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(sites, "|") != "DFHO - Head Office|BCP - Nugegoda|DFKA - Kandy" {
+		t.Fatalf("got %v", sites)
+	}
+	if !strings.Contains(SQL(), `value = '["Head Office"]'::jsonb`) {
+		t.Fatal("the seed must replace only the untouched first location")
+	}
 }

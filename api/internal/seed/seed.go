@@ -48,7 +48,16 @@ var Settings = []struct{ Key, Value string }{
 	{"fortigate.interval_minutes", "10"},
 	{"intune.enabled", "false"}, // optional, read-only; set up in System > Microsoft Intune
 	{"intune.interval_minutes", "60"},
+	{"links.sites", Locations}, // where network links start; Network setup > Locations
 }
+
+// Locations are where Dialog Finance's network links start.
+const Locations = `["DFHO - Head Office", "BCP - Nugegoda", "DFKA - Kandy"]`
+
+// firstLocations replaces the single "Head Office" migration 000023 started
+// with, only while nobody has changed it.
+const firstLocations = "UPDATE settings SET value = '" + Locations + "'::jsonb, updated_at = now() " +
+	"WHERE key = 'links.sites' AND updated_by IS NULL AND value = '[\"Head Office\"]'::jsonb;\n"
 
 // Default is a setting's starting value, as JSON, or "" when the seed has none.
 // The Settings screen shows it while the setting has no row, so what people
@@ -75,6 +84,7 @@ func SQL() string {
 	for _, s := range Settings {
 		fmt.Fprintf(&b, "INSERT INTO settings (key, value) VALUES (%s, %s::jsonb) ON CONFLICT (key) DO NOTHING;\n", quote(s.Key), quote(s.Value))
 	}
+	b.WriteString(firstLocations)
 	return b.String()
 }
 

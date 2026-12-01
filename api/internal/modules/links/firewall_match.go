@@ -70,7 +70,9 @@ func tunnelProposal(t fortigate.Phase1, p2 []fortigate.Phase2, ips map[string]st
 	facts := nonEmpty([]fact{{"Tunnel", t.Name}, {"Kind", label}, {"Over interface", t.Interface}, {"Remote gateway", s.RemotePeer},
 		{"Local subnets", strings.Join(locals, ", ")}, {"Remote subnets", strings.Join(s.RemoteSubnets, ", ")}, {"Comments", t.Comments}})
 	slices.Sort(notes)
-	return proposal{Key: kind + ":" + t.Name, Kind: kind, Title: t.Name, Facts: facts, Notes: slices.Compact(notes), Suggestion: s}
+	// Never nil: a tunnel with nothing to note (a dial-up one without phase 2
+	// selectors) must send [] so the import screen can list the notes.
+	return proposal{Key: kind + ":" + t.Name, Kind: kind, Title: t.Name, Facts: facts, Notes: append([]string{}, slices.Compact(notes)...), Suggestion: s}
 }
 
 func isSubnet(kind string) bool { return kind == "" || kind == "subnet" }

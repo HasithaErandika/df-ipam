@@ -123,7 +123,7 @@ func checkChoices(ctx context.Context, tx pgx.Tx, in *linkInput, was current, s 
 	}
 	known := slices.ContainsFunc(s.Sites, func(x string) bool { return strings.EqualFold(x, in.SourceSite) })
 	if !known && !strings.EqualFold(in.SourceSite, was.Site) {
-		return httpx.Validation("sourceSite", "Choose a listed location. Administrators add them in Network setup.")
+		return httpx.Validation("sourceSite", "Choose a listed location. Administrators add them in Network setup > Locations.")
 	}
 	if in.ProviderID != "" && in.ProviderID != was.ProviderID {
 		var ok bool

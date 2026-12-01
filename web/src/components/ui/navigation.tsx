@@ -7,13 +7,13 @@ import { cx } from './cx'
 
 export interface TabItem { key: string; label: string; count?: number }
 
-/** Tabs that are paths, so each can be linked to. The query string is kept for filters that still apply. */
+/** Tabs that are paths, so each can be linked to, and stay active on paths under them. The query string is kept for filters that still apply. */
 export function PathTabs({ base, tabs, keepQuery = false }: { base: string; tabs: TabItem[]; keepQuery?: boolean }) {
   const { search } = useLocation()
   return (
     <nav aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((t) => (
-        <NavLink key={t.key} to={tabPath(base, t.key) + (keepQuery ? search : '')} end
+        <NavLink key={t.key} to={tabPath(base, t.key) + (keepQuery ? search : '')} end={tabPath(base, t.key) === base}
           className={({ isActive }) => cx('-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium whitespace-nowrap',
             isActive ? 'border-accent text-accent' : 'border-transparent text-ink-2 hover:text-ink')}>
           {t.label}

@@ -50,3 +50,13 @@ func TestRates(t *testing.T) {
 		t.Fatal("a counter that went back (a reboot) gives no rate")
 	}
 }
+
+// A tunnel with nothing to note must send notes as [], not null: the import
+// screen lists them, and null crashed the whole page.
+func TestTunnelWithoutNotesSendsAnEmptyList(t *testing.T) {
+	dialup := fortigate.Phase1{Name: "Dialup", Interface: "wan1", RemoteGW: "0.0.0.0", Type: "dynamic"}
+	p := tunnelProposal(dialup, nil, map[string]string{}, nil, "FGT")
+	if p.Notes == nil || len(p.Notes) != 0 {
+		t.Fatalf("notes = %#v, want an empty list", p.Notes)
+	}
+}

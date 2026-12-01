@@ -8,13 +8,17 @@ import { useCan } from '../../lib/session'
 import type { LinkSettings } from '../../lib/types'
 import type { SectionProps } from './formParts'
 
-/**
- * The link's source location: Head Office, a branch, the BCP site. People who
- * set up the network can add a location here; it joins the list in
- * Network setup > Network links.
- */
+/** The link form's source location field. */
 export function SiteField({ p, settings }: { p: SectionProps; settings?: LinkSettings }) {
-  const { f, set, errors } = p
+  return <SitePicker id="link-sourceSite" value={p.f.sourceSite} onChange={(v) => p.set('sourceSite', v)} error={p.errors.sourceSite} settings={settings} />
+}
+
+/**
+ * A source location: Head Office, a branch, the BCP site. People who set up
+ * the network can add a location here; it joins the list in Network setup >
+ * Locations. Used by the link form and by Firewall > Import.
+ */
+export function SitePicker({ id, value, onChange, error, settings }: { id: string; value: string; onChange: (v: string) => void; error?: string; settings?: LinkSettings }) {
   const canAdd = useCan('network:manage')
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -22,11 +26,11 @@ export function SiteField({ p, settings }: { p: SectionProps; settings?: LinkSet
   const refresh = useInvalidate('/link-settings')
   const listed = settings?.sites ?? []
   // A location removed from the list stays on the link that already has it.
-  const sites = [...listed, ...(f.sourceSite && !listed.includes(f.sourceSite) ? [f.sourceSite] : [])]
+  const sites = [...listed, ...(value && !listed.includes(value) ? [value] : [])]
   const add = useMutation({
     mutationFn: (site: string) => put('/link-settings', { ...settings, sites: [...listed, site] }),
     meta: { inlineError: true, success: 'Location added.' },
-    onSuccess: (_: unknown, site: string) => { void refresh(); set('sourceSite', site); setAdding(false); setName('') },
+    onSuccess: (_: unknown, site: string) => { void refresh(); onChange(site); setAdding(false); setName('') },
     onError: (e) => setIssue(fieldIssues(e).sites ?? errorMessage(e)),
   })
   const submit = () => {
@@ -34,15 +38,15 @@ export function SiteField({ p, settings }: { p: SectionProps; settings?: LinkSet
     const existing = listed.find((x) => x.toLowerCase() === site.toLowerCase())
     if (!site) setIssue('Enter the location’s name.')
     else if (site.length > 120) setIssue('A location can be at most 120 characters.')
-    else if (existing) { set('sourceSite', existing); setAdding(false); setName('') }
+    else if (existing) { onChange(existing); setAdding(false); setName('') }
     else if (settings) { setIssue(''); add.mutate(site) }
   }
-  const hint = canAdd ? 'Where the link starts. Add a location if it isn’t listed.' : 'Where the link starts. Administrators add locations in Network setup > Network links.'
+  const hint = canAdd ? 'Where the link starts. Add a location if it isn’t listed.' : 'Where the link starts. Administrators add locations in Network setup > Locations.'
   return (
     <div className="space-y-2">
-      <Field label="Source location *" htmlFor="link-sourceSite" error={errors.sourceSite} hint={adding ? undefined : hint}>
+      <Field label="Source location *" htmlFor={id} error={error} hint={adding ? undefined : hint}>
         <div className="flex gap-2">
-          <Select id="link-sourceSite" className="min-w-0 flex-1" value={f.sourceSite} onChange={(e) => set('sourceSite', e.target.value)}>
+          <Select id={id} className="min-w-0 flex-1" value={value} onChange={(e) => onChange(e.target.value)}>
             <option value="">Choose…</option>
             {sites.map((x) => <option key={x} value={x}>{x}</option>)}
           </Select>
@@ -50,9 +54,9 @@ export function SiteField({ p, settings }: { p: SectionProps; settings?: LinkSet
         </div>
       </Field>
       {adding && (
-        <Field label="New location" htmlFor="link-newSite" error={issue}>
+        <Field label="New location" htmlFor={`${id}-new`} error={issue}>
           <div className="flex gap-2">
-            <Input id="link-newSite" autoFocus className="min-w-0 flex-1" placeholder="BCP - Nugegoda" value={name} onChange={(e) => setName(e.target.value)}
+            <Input id={`${id}-new`} autoFocus className="min-w-0 flex-1" placeholder="BCP - Nugegoda" value={name} onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit() } if (e.key === 'Escape') { e.stopPropagation(); setAdding(false) } }} />
             <Button variant="primary" busy={add.isPending} onClick={submit}>Add</Button>
             <Button onClick={() => setAdding(false)}>Cancel</Button>

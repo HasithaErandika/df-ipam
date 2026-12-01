@@ -15,7 +15,7 @@
 | Reports | Pick a report, range and format |
 | Audit log | Every change, with filters and export |
 | Network Links | Overview, all links, add a link, service providers, contract renewals, import and export. See [network-links.md](network-links.md) |
-| Network setup | Segments (with import from text), environments, departments, and the network link types, sites, reminder days and USD rate |
+| Network setup | Segments (with import from text), environments, departments, locations (where links start), the network link types, reminder days and USD rate, and link import / export from Excel. Each tab shows only to people with its permission |
 | Users and roles | People and their roles; roles and their permissions |
 | System | Intervals, email, sessions, and the FortiGate connection |
 

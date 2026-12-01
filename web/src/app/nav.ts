@@ -53,7 +53,6 @@ export const nav: { group: string; items: NavItem[] }[] = [
       { to: '/network-links/new', label: 'Add network link', icon: PlusCircle, anyOf: ['links:create'], hidden: true, summary: 'Register a new internet line, VPN tunnel or leased line.' },
       { to: '/network-links/providers', label: 'Service Providers', icon: Building2, anyOf: ['links:view'], summary: 'The companies that provide links, with their contacts.' },
       { to: '/network-links/renewals', label: 'Contract Renewals', icon: CalendarClock, anyOf: ['links:commercial_view'], summary: 'Link contracts ending soon, and those already ended.' },
-      { to: '/network-links/import-export', label: 'Import / Export', icon: ArrowLeftRight, anyOf: ['links:import_export'], summary: 'Bring links in from Excel, and take them out.' },
     ],
   },
   {
@@ -73,7 +72,8 @@ export const nav: { group: string; items: NavItem[] }[] = [
   {
     group: 'Administration',
     items: [
-      { to: '/network-setup', label: 'Network setup', icon: Network, anyOf: ['network:manage'], summary: 'Segments, environments and departments.' },
+      { to: '/network-setup', label: 'Network setup', icon: Network, anyOf: ['network:manage', 'links:import_export'], summary: 'Segments, environments, departments, locations, and network links in and out of Excel.' },
+      { to: '/network-setup/link-import-export', label: 'Link import / export', icon: ArrowLeftRight, anyOf: ['links:import_export'], hidden: true, summary: 'Bring network links in from Excel, and take them out.' },
       { to: '/access', label: 'Users and roles', icon: UsersRound, anyOf: ['users:manage'], summary: 'Who may sign in, and what each role may do.' },
       { to: '/system', label: 'System', icon: SlidersHorizontal, anyOf: ['system:manage'], summary: 'Intervals, email, sessions, FortiGate and Intune.' },
     ],

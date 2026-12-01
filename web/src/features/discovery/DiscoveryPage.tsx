@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useDialogParam } from '../../lib/dialogParam'
 import { Card, DataTable, FilterBar, FilterSelect, PageHeader, PathTabs, SearchInput, Segmented } from '../../components/ui'
 import { list } from '../../lib/api'
@@ -84,23 +84,46 @@ function Findings() {
   )
 }
 
-const layouts = [{ value: '', text: 'Cards' }, { value: 'map', text: 'Map' }]
+const layouts = [{ value: '', text: 'Cards' }, { value: 'map', text: 'Map' }, { value: 'types', text: 'By type' }]
 
-/** Every segment, as cards or as a map of what routes it and what was seen on it. */
+/**
+ * Every segment, as cards, as a map of what routes it and what was seen on it,
+ * or with its devices counted by type. Each is a path (/discovery/segments/map);
+ * filters in the query string carry over.
+ */
 function Segments() {
-  const f = useFilters(['layout'] as const)
+  const { view = '' } = useParams()
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  const layout = layouts.some((l) => l.value === view) ? view : ''
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Segmented label="Layout" value={f.values.layout} onChange={(v) => f.set('layout', v)} options={layouts} /></div>
-      {f.values.layout === 'map' ? <NetworkMap /> : <SegmentsOverview />}
+      <div className="flex justify-end">
+        <Segmented label="Layout" value={layout} options={layouts} onChange={(v) => void navigate(`/discovery/segments${v ? `/${v}` : ''}${search}`)} />
+      </div>
+      {layout ? <NetworkMap byType={layout === 'types'} /> : <SegmentsOverview />}
     </div>
   )
 }
 
+/** Where an address from 1.0.1 (map tab, or ?layout=map&show=types) lives now. */
+function moved(tab: string | undefined, params: URLSearchParams): string | null {
+  const types = params.get('show') === 'types'
+  if (tab === 'map' || (tab === 'segments' && params.get('layout') === 'map')) {
+    const rest = new URLSearchParams(params)
+    rest.delete('layout')
+    rest.delete('show')
+    const q = rest.toString()
+    return `/discovery/segments/${types ? 'types' : 'map'}${q ? `?${q}` : ''}`
+  }
+  return null
+}
+
 export function DiscoveryPage() {
   const tab = useRouteTab(['discovery', 'segments', 'scans'])
-  // The map was its own tab in 1.0.1; old links open it in Segments.
-  if (useParams().tab === 'map') return <Navigate to="/discovery/segments?layout=map" replace />
+  const [params] = useSearchParams()
+  const old = moved(useParams().tab, params)
+  if (old) return <Navigate to={old} replace />
   return (
     <>
       <PageHeader title="Discovery" description="Everything the scanner and the firewall have seen. Evidence only: the register changes only when a person decides." actions={<ScanSummary compact />} />

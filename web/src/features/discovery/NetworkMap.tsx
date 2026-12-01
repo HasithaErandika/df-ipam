@@ -11,7 +11,6 @@ import { MapLegend, nodeMatches } from './MapNodes'
 import { MapTree } from './MapTree'
 
 const windows = [{ value: 'now', text: 'Connected now' }, { value: '24h', text: '24 h' }, { value: '7d', text: '7 days' }]
-const views = [{ value: '', text: 'Devices' }, { value: 'types', text: 'By type' }]
 const kinds = [{ value: '', text: 'All' }, { value: 'dhcp', text: 'DHCP' }, { value: 'server', text: 'Server' }, { value: 'cloud', text: 'Cloud' }, { value: 'vpn', text: 'VPN' }]
 
 const needsAttention = (s: MapSegment) => s.nodes.some((n) => ['alerting', 'undecided'].includes(nodeState(n)))
@@ -28,9 +27,9 @@ function filterSegments(all: MapSegment[], kind: string, attention: boolean, q: 
  * by its MAC), then the segment, then every address seen on it. Evidence only,
  * and no cabling: the scanner never asks switches.
  */
-export function NetworkMap() {
+export function NetworkMap({ byType = false }: { byType?: boolean }) {
   const navigate = useNavigate()
-  const f = useFilters(['seen', 'show', 'kind', 'q', 'attention'] as const)
+  const f = useFilters(['seen', 'kind', 'q', 'attention'] as const)
   const seen = f.values.seen || 'now'
   const q = useQuery({ queryKey: ['/discovery', 'map', seen], queryFn: () => get<MapSegment[]>(`/discovery/map?seen=${seen}`), refetchInterval: 30_000 })
   const fw = useFirewallLive()
@@ -55,7 +54,6 @@ export function NetworkMap() {
         <div className="space-y-3 border-b border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Find a segment, IP, MAC or name" />
-            <Segmented label="Show" value={f.values.show} onChange={(v) => f.set('show', v)} options={views} />
             <Segmented label="Segment type" value={f.values.kind} onChange={(v) => f.set('kind', v)} options={kinds} />
             <Switch id="map-attention" checked={f.values.attention === '1'} onChange={(on) => f.set('attention', on ? '1' : '')} label="Needs attention only" />
             <div className="ml-auto"><Segmented label="Seen within" value={seen} onChange={(v) => f.set('seen', v === 'now' ? '' : v)} options={windows} /></div>
@@ -65,7 +63,7 @@ export function NetworkMap() {
         </div>
         {shown.length === 0
           ? <EmptyState title="Nothing matches" body="Change the search or the filters." />
-          : <div className="space-y-8 p-4">{groups.map((g) => <MapTree key={g.key} g={g} view={f.values.show} q={text} />)}</div>}
+          : <div className="space-y-8 p-4">{groups.map((g) => <MapTree key={g.key} g={g} view={byType ? 'types' : ''} q={text} />)}</div>}
       </Card>
       {nodes.length === 0 && shown.length > 0 && <Notice>Nothing answered in this window. Choose a longer window, or start a scan.</Notice>}
     </div>

@@ -26,7 +26,6 @@ const LinkProviders = page(() => import('../features/links/ProvidersPage'), 'Pro
 const LinkRenewals = page(() => import('../features/links/RenewalsPage'), 'RenewalsPage')
 const Firewall = page(() => import('../features/firewall/FirewallPage'), 'FirewallPage')
 const Monitor = page(() => import('../features/monitor/MonitorPage'), 'MonitorPage')
-const LinkTransfer = page(() => import('../features/links/ImportExportPage'), 'ImportExportPage')
 
 // Settings was split into separate pages; old links land on the right one.
 const moved: Record<string, string> = {
@@ -45,7 +44,7 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Dashboard /> },
-      { path: 'discovery/:tab?', element: <Discovery /> },
+      { path: 'discovery/:tab?/:view?', element: <Discovery /> },
       { path: 'segments/:id', element: <SegmentPage /> },
       { path: 'servers/:tab?', element: <Servers /> },
       { path: 'devices/:tab?', element: <Devices /> },
@@ -64,8 +63,9 @@ export const router = createBrowserRouter([
       { path: 'network-links/new', element: <LinksList /> },
       { path: 'network-links/providers', element: <LinkProviders /> },
       { path: 'network-links/renewals', element: <LinkRenewals /> },
-      { path: 'network-links/import-export', element: <LinkTransfer /> },
-      { path: 'firewall/:tab?', element: <Firewall /> },
+      // Moved to Network setup in 1.0.1.
+      { path: 'network-links/import-export', element: <Navigate to="/network-setup/link-import-export" replace /> },
+      { path: 'firewall/:tab?/:kind?', element: <Firewall /> },
       { path: 'network-links/firewall/*', element: <Navigate to="/firewall/live" replace /> },
       { path: 'network-links/:id', element: <LinkDetail /> },
       { path: 'network-links/:id/edit', element: <LinkDetail /> },

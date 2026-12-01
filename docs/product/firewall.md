@@ -28,7 +28,7 @@ People who may see network links also see which link each interface and tunnel b
 
 ## Import
 
-`/firewall/import` (the old `/firewall/review` address still opens it): fetch, look, tick, confirm. Nothing is saved before the confirmation, which lists every change. One **Fetch from firewall** reads everything the person may import. A tab per kind (Networks, Devices, Servers, Network links) shows how many items wait for a decision; each list opens on **To review** (new or different) with **All** a click away, has **Choose all**, and one save bar stays at the bottom while something is chosen. What was saved is listed until dismissed.
+`/firewall/import` (the old `/firewall/review` address still opens it): fetch, look, tick, confirm. Nothing is saved before the confirmation, which lists every change. One **Fetch from firewall** reads everything the person may import. A tab per kind (Networks, Devices, Servers, Network links), each its own path (`/firewall/import/links`), shows how many items wait for a decision; each list opens on **To review** (new or different) with **All** a click away, has **Choose all**, and one save bar stays at the bottom while something is chosen. What was saved is listed until dismissed.
 
 | Tab | From the firewall | Becomes | Needs |
 | --- | --- | --- | --- |

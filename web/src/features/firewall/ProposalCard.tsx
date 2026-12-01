@@ -3,6 +3,7 @@ import { Input, SearchSelect, Select, StateBadge } from '../../components/ui'
 import type { FirewallProposal, LinkProvider, LinkSettings } from '../../lib/types'
 import { criticalities, linkRoles } from '../links/labels'
 import { firewallFields, shown } from './format'
+import { SitePicker } from '../links/SiteField'
 
 /** What people decide about one proposal. */
 export interface Choice {
@@ -83,8 +84,7 @@ function AddFields({ p, c, set, settings, providers }: { p: FirewallProposal; c:
       {label('name', 'Link name *', <Input id={id('name')} value={c.name} onChange={(e) => set({ name: e.target.value })} />)}
       {label('type', 'Link type *', <Select id={id('type')} value={c.linkType} onChange={(e) => set({ linkType: e.target.value })}>
         {(settings?.types ?? []).filter((t) => t.active).map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</Select>)}
-      {label('site', 'Source location *', <Select id={id('site')} value={c.sourceSite} onChange={(e) => set({ sourceSite: e.target.value })}>
-        <option value="">Choose…</option>{settings?.sites.map((s) => <option key={s}>{s}</option>)}</Select>)}
+      <SitePicker id={id('site')} value={c.sourceSite} onChange={(v) => set({ sourceSite: v })} settings={settings} />
       <div className="sm:col-span-2">{label('purpose', 'Business purpose *', <Input id={id('purpose')} value={c.purpose} placeholder="What the business uses it for" onChange={(e) => set({ purpose: e.target.value })} />)}</div>
       {label('provider', 'Service provider', <SearchSelect id={id('provider')} value={c.providerId} onChange={(v) => set({ providerId: v })} emptyLabel="No provider"
         options={providers.filter((x) => x.active).map((x) => ({ value: x.id, label: x.name }))} />)}
