@@ -8,7 +8,7 @@ import (
 func TestProductionNeedsEntraAndHTTPS(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
 	t.Setenv("APP_ENV", "production")
-	t.Setenv("APP_BASE_URL", "https://ipam.dialogfinance.lk")
+	t.Setenv("APP_BASE_URL", "https://df-atlas.dialogfinance.lk")
 	t.Setenv("ENTRA_TENANT_ID", "")
 	t.Setenv("ENTRA_CLIENT_ID", "client")
 	t.Setenv("ENTRA_CLIENT_SECRET", "")
@@ -27,7 +27,7 @@ func TestProductionNeedsEntraAndHTTPS(t *testing.T) {
 			t.Fatalf("production on %s: %v", local, err)
 		}
 	}
-	for _, remote := range []string{"http://ipam.dialogfinance.lk", "http://localhost.evil.example", "http://10.0.0.5"} {
+	for _, remote := range []string{"http://df-atlas.dialogfinance.lk", "http://localhost.evil.example", "http://10.0.0.5"} {
 		t.Setenv("APP_BASE_URL", remote)
 		if _, err := Load(); err == nil {
 			t.Fatalf("production over plain HTTP was allowed on %s", remote)
