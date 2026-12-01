@@ -64,7 +64,7 @@ export function EmailSettings({ settings: s, onSaved }: { settings: SystemSettin
 
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Team mailbox" htmlFor="set-team" error={issues.teamAddress}
-            hint="Optional. Alert and request email goes here once instead of to each person, for example a distribution list. Personal email still goes to the person.">
+            hint="Optional, and on the company domain. Alert and request email goes here once instead of to each person, for example a distribution list. Personal email, and contract dates, still go to each person.">
             <Input id="set-team" type="email" placeholder="netops@dialogfinance.lk" value={v.team} onChange={(e) => setV((x) => ({ ...x, team: e.target.value }))} />
           </Field>
           <Field label="Send a digest every" htmlFor="set-digest" error={digestError} hint="High alerts and new requests wait at most this long. 30 minutes by default.">

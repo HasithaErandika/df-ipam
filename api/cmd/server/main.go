@@ -103,7 +103,7 @@ func run() error {
 		slog.Warn("nobody can sign in: set ENTRA_TENANT_ID, ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET")
 	}
 	deps := server.Deps{Sessions: sessions, SignIn: signIn, Conn: pool, Ready: pool.Ping, Origins: cfg.AllowedOrigins,
-		TrustedProxies: cfg.TrustedProxies, SecureCookies: strings.HasPrefix(cfg.AppBaseURL, "https://"), MaxInFlight: cfg.MaxInFlight, Scanner: scan, FortiGate: firewall, Intune: directory, LinkFiles: linkFiles, SMTPConfigured: mailEnabled,
+		TrustedProxies: cfg.TrustedProxies, SecureCookies: strings.HasPrefix(cfg.AppBaseURL, "https://"), MaxInFlight: cfg.MaxInFlight, Scanner: scan, FortiGate: firewall, Intune: directory, LinkFiles: linkFiles, SMTPConfigured: mailEnabled, EmailDomains: cfg.AllowedEmailDomains,
 		Mailer: mailer, AppBaseURL: cfg.AppBaseURL}
 	router, _ := server.New(deps)
 

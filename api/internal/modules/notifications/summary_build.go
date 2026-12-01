@@ -31,7 +31,9 @@ func (s summary) build(p *auth.Principal, team bool) (notify.Email, bool) {
 	add(s.waiting(can(auth.InventoryEdit), can(auth.RequestsApprove)), true)
 	add(s.capacity(), can(auth.NetworkManage))
 	add(s.background(), can(auth.SystemManage))
-	add(s.contracts(p, can(auth.LinksCommercialView)), true)
+	// Contract dates are commercial: never in the team mailbox, whoever set it.
+	// Each person with links:commercial_view gets them in their own summary.
+	add(s.contracts(p, p != nil && p.Has(auth.LinksCommercialView)), p != nil)
 	add(s.holds(p), p != nil)
 	if len(sections) == 0 {
 		return notify.Email{}, false

@@ -76,7 +76,7 @@ export function FortiGateTab() {
             </Field>
           </div>
           <Switch id="fg-tls" checked={form.verifyTls} onChange={(v) => set('verifyTls', v)} label="Verify the firewall's certificate"
-            hint={form.verifyTls ? 'Recommended.' : 'Off: only for a firewall with a self-signed certificate on a trusted management network.'} />
+            hint={form.verifyTls ? 'Recommended.' : `Off: only for a firewall with a self-signed certificate on a trusted management network.${config.verifyTls && config.hasToken && !form.token.trim() ? ' Saving removes the stored token: enter it again here to keep reading.' : ''}`} />
           <FormError error={save.error} />
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <Button variant="primary" disabled={bad || changes.length === 0} busy={save.isPending} onClick={() => void confirmSave('the FortiGate connection', () => save.mutate(), 'Saved settings take effect on the next read and are recorded in the audit log. The token is never logged.', changes)}>Save</Button>

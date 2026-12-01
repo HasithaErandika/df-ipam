@@ -56,6 +56,28 @@ func TestSummaryFollowsPermissions(t *testing.T) {
 	}
 }
 
+// Contract end dates are commercial: the team mailbox never gets them, whoever
+// set it, while each person who may see link costs still does.
+func TestContractsNeverGoToTheTeamMailbox(t *testing.T) {
+	day := time.Date(2026, 11, 26, 8, 0, 0, 0, sriLanka)
+	s := summary{day: day, f: facts{Alerts: alertFacts{High: 1},
+		Contracts: []contract{{ID: "l1", Code: "DF-LNK-0001", Name: "HO ILL", End: day.Add(72 * time.Hour)}}},
+		top: []openAlert{{Severity: "high", Message: "Unregistered IP", At: day}}}
+	if e, _ := s.build(nil, true); strings.Contains(titles(e), "contracts") {
+		t.Errorf("team mailbox got %q", titles(e))
+	}
+	commercial := auth.NewPrincipal("u4", "c@example.com", "finance", []string{auth.LinksView, auth.LinksCommercialView}, false)
+	for _, team := range []bool{true, false} {
+		if e, ok := s.build(commercial, team); !ok || !strings.Contains(titles(e), "contracts") {
+			t.Errorf("commercial viewer (team sections %v) got %q", team, titles(e))
+		}
+	}
+	plain := auth.NewPrincipal("u5", "p@example.com", "links", []string{auth.LinksView}, false)
+	if e, _ := s.build(plain, true); strings.Contains(titles(e), "contracts") {
+		t.Errorf("a person without links:commercial_view got %q", titles(e))
+	}
+}
+
 func titles(e notify.Email) string {
 	var out []string
 	for _, s := range e.Sections {

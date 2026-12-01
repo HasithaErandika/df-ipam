@@ -205,6 +205,13 @@ Use this when the server already runs Apache, or Apache is the standard. Apache 
 
 6. **Check it** as in step 5 above. The audit log must show each person's own address; the backend trusts `X-Forwarded-For` only from Apache. With `HOST_NETWORK=true`, `make apache-up` also adds `docker-compose.apache-hostnet.yml`, so the backend trusts Apache on loopback and listens there only.
 
+   **With `HOST_NETWORK=true`, loopback is trusted.** Apache reaches the API from `127.0.0.1`, so the backend can't tell Apache from any other program on the server: anything running there can call the API on `127.0.0.1:8080` and set its own client address for rate limits and the audit log (it still needs a signed-in session to do anything). PostgreSQL is also published on `127.0.0.1:5432` in this mode, protected only by its passwords. So on that server:
+   - run DF-Atlas on a host of its own, with no other people's accounts or unrelated services;
+   - keep the generated database passwords (letters and digits, 48 characters) and never reuse them;
+   - don't open 8080 or 5432 in the host firewall: both listen on loopback only, and must stay that way.
+
+   If the server must be shared, leave `HOST_NETWORK` off: the backend then stays on the Docker network and trusts only the Docker gateway, and PostgreSQL isn't published at all (Discovery then shows no MAC addresses).
+
 The site file matches the web container: HTTPS only with HSTS, the same Content Security Policy and headers, the app's own links working on reload, long caching for `/assets`, 2 MB request bodies (8 MB on the three import routes), slow-client timeouts, and `/health` and `/ready` not exposed. The API keeps its own per-address and per-person rate limits; Apache has no per-request limiter built in, so add `mod_evasive` or rely on the FortiGate if you need one in front.
 
 **Upgrade with Apache:** `git pull`, then `sudo make apache-up`, `make apache-web` and the `rsync` line again. Migrations run on `apache-up`.

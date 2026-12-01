@@ -143,12 +143,23 @@ func (p *pdfRenderer) drawRow(r []string, stripe bool) {
 	for i, v := range r {
 		cells[i] = wrap(pdf.GetStringWidth, v, p.widths[i]-2*pdfPadX)
 	}
-	if _, pageH := pdf.GetPageSize(); pdf.GetY()+p.rowHeight(cells) > pageH-pdfBottom {
+	_, pageH := pdf.GetPageSize()
+	if pdf.GetY()+p.rowHeight(cells) > pageH-pdfBottom {
 		pdf.AddPage()
 	}
-	pdf.SetFillColor(pdfStripeR, pdfStripeG, pdfStripeB)
-	pdf.SetTextColor(19, 26, 38)
-	p.drawCells(cells, stripe)
+	for { // a row taller than a page goes on over the next pages: nothing is lost
+		fit := max(1, int((pageH-pdfBottom-pdf.GetY()-2*pdfPadY)/p.lineH()))
+		part, rest := splitLines(cells, fit)
+		pdf.SetFont("Helvetica", "", p.size)
+		pdf.SetFillColor(pdfStripeR, pdfStripeG, pdfStripeB)
+		pdf.SetTextColor(19, 26, 38)
+		p.drawCells(part, stripe)
+		if rest == nil {
+			return
+		}
+		cells = rest
+		pdf.AddPage()
+	}
 }
 
 func (p *pdfRenderer) rowHeight(cells [][]string) float64 {

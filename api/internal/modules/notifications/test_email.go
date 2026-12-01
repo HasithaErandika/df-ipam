@@ -2,6 +2,8 @@ package notifications
 
 import (
 	"net/http"
+	"sync"
+	"time"
 
 	"dfipam/api/internal/auth"
 	"dfipam/api/internal/notify"
@@ -10,10 +12,35 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// testGap is how long each person waits between test emails, so the button
+// can't be used to flood a mailbox or the mail server.
+const testGap = time.Minute
+
+var lastTest = struct {
+	sync.Mutex
+	at map[string]time.Time
+}{at: map[string]time.Time{}}
+
+// testAllowed records a test email for userID, or says it is too soon.
+func testAllowed(userID string, now time.Time) bool {
+	lastTest.Lock()
+	defer lastTest.Unlock()
+	if now.Sub(lastTest.at[userID]) < testGap {
+		return false
+	}
+	lastTest.at[userID] = now
+	return true
+}
+
 // testEmail sends a sample to the person asking, and to the team mailbox when
 // one is set, so an Admin can check the mail server and how email looks. It
-// works whether or not email is switched on, and writes no notice.
+// works whether or not email is switched on (that is when people test), at
+// most once a minute per person, and writes no notice.
 func (h *Handler) testEmail(c *gin.Context) {
+	if !testAllowed(auth.Current(c).UserID, time.Now()) {
+		httpx.Fail(c, httpx.NewError(http.StatusTooManyRequests, "RATE_LIMITED", "A test email was just sent. Wait a minute before sending another."))
+		return
+	}
 	if h.mailer == nil {
 		httpx.Fail(c, httpx.NewError(http.StatusConflict, "SMTP_OFF", "No mail server is set in api/.env (SMTP_HOST), so DF-Atlas can't send email."))
 		return

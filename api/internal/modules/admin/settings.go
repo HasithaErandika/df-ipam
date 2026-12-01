@@ -3,9 +3,7 @@ package admin
 import (
 	"encoding/json"
 	"net/http"
-	"net/mail"
 	"strconv"
-	"strings"
 
 	"dfipam/api/internal/platform/db"
 	"dfipam/api/internal/platform/httpx"
@@ -113,6 +111,7 @@ type settingsInput struct {
 	Switches     map[string]bool `json:"switches"`
 	EmailEnabled *bool           `json:"emailEnabled"`
 	TeamAddress  *string         `json:"teamAddress"`
+	domains      []string        // sign-in domains: the team mailbox must be on one
 }
 
 // changes checks each field sent and returns them as setting keys and values.
@@ -144,29 +143,13 @@ func (in settingsInput) changes() (map[string]string, error) {
 	return changes, nil
 }
 
-// emailChanges adds the email switch and the team mailbox. The mailbox must be
-// one address, or empty for none.
-func (in settingsInput) emailChanges(v *validate.V, changes map[string]string) {
-	if in.EmailEnabled != nil {
-		changes[emailKey] = strconv.FormatBool(*in.EmailEnabled)
-	}
-	if in.TeamAddress == nil {
-		return
-	}
-	addr := strings.TrimSpace(*in.TeamAddress)
-	if a, err := mail.ParseAddress(addr); addr != "" && (err != nil || a.Address != addr) {
-		v.Add("teamAddress", "Enter one email address, such as netops@dialogfinance.lk, or leave it empty.")
-	}
-	b, _ := json.Marshal(addr)
-	changes[teamKey] = string(b)
-}
-
 // updateSettings saves the fields sent, each checked against its limits.
 func (h *Handler) updateSettings(c *gin.Context) {
 	var in settingsInput
 	if !httpx.Bind(c, &in) {
 		return
 	}
+	in.domains = h.domains
 	changes, err := in.changes()
 	if err != nil {
 		httpx.Fail(c, err)

@@ -71,6 +71,8 @@ type Deps struct {
 	LinkFiles *links.Store
 	// SMTPConfigured says whether api/.env has a mail server, shown in Settings.
 	SMTPConfigured bool
+	// EmailDomains are the sign-in domains; the team mailbox must be on one.
+	EmailDomains []string
 	// Mailer sends the test email from Settings. Nil without a mail server.
 	Mailer mail.Mailer
 	// AppBaseURL is where links in email point.
@@ -125,7 +127,7 @@ func New(d Deps) (*gin.Engine, *auth.Guard) {
 	notifications.New(d.Conn, d.Mailer, d.AppBaseURL).Register(guard)
 	allocationlite.New(d.Conn).Register(guard)
 	discovery.New(d.Conn, d.Scanner).Register(guard)
-	admin.New(d.Conn, d.SMTPConfigured).Register(guard)
+	admin.New(d.Conn, d.SMTPConfigured, d.EmailDomains).Register(guard)
 	auditlog.New(d.Conn).Register(guard)
 	reports.New(d.Conn).Register(guard)
 	integrations.New(d.Conn, d.FortiGate).Register(guard)

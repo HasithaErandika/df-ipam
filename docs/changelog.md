@@ -22,6 +22,15 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 **Screens that no longer vanish when they can't load.** The dashboard's Network links card shows loading rows, and a "Couldn't load" line with **Try again** on failure; so do the linked network links on segment and register pages, and the severity counts on Alerts. A Discovery link to a finding that no longer exists (`?finding=…`) says so instead of opening nothing.
 
+**Security fixes from the audit leads.**
+- **The team mailbox no longer gets contract dates.** Contract end dates are commercial (`links:commercial_view`), but the daily summary sent to the team mailbox listed every contract ending soon, whoever set the address. The team summary now leaves contracts out; each person who may see link costs gets them in their own summary, with or without a team mailbox.
+- **The team mailbox must be on a sign-in domain** (`AUTH_ALLOWED_EMAIL_DOMAINS`, `@dialogfinance.lk`), so alert, request and summary email can't be sent outside the company. An address saved before this stays until Settings are saved again.
+- **FortiGate token removed when certificate checking is switched off.** It was only removed when the address changed. Without a new token, switching **Verify the firewall's certificate** off now removes the stored one too, so it is never sent over an unchecked connection unless someone enters it again knowingly; the form says so. Database test added.
+- **Test email: once a minute per person.** The button could be pressed repeatedly to flood a mailbox or the mail server. It still works while email is switched off (that is when people test) and still shows the mail server's error, which the administrator needs.
+- **PDF reports: a row taller than a page goes on over the next pages.** A cell with very long text (about 4,000 words) made a 356 mm row on a 210 mm page, and the text below the page was lost. Rows now continue on the next page with the table header repeated; nothing is cut. Wrapping stays fast (4 ms for that row).
+- **Setup guide:** with `HOST_NETWORK=true` any program on the server can reach the API and PostgreSQL on loopback; run DF-Atlas on a host of its own, or leave `HOST_NETWORK` off ([setup.md](operations/setup.md)).
+- **Deactivating someone ends their sessions.** Their sessions were refused while they were inactive but came back if they were reactivated within 10 hours. Deactivation now revokes every open session in the same transaction, with a database test.
+
 **Fixes**
 - **Firewall › Import › Network links crashed** ("This page ran into a problem") when an IPsec tunnel had nothing to note, such as a dial-up tunnel without phase 2 selectors: its notes came as `null` instead of an empty list. They are always a list now, with a test. The tab also shows a loading state while it reads.
 - **Monitor said "No firewall connected" when the firewall was connected but couldn't be reached.** It now says it can't read the firewall, with the reason.

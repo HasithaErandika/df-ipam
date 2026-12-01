@@ -64,3 +64,18 @@ func p95(v []float64) float64 {
 	sort.Float64s(v)
 	return v[len(v)*95/100]
 }
+
+// splitLines keeps the first n lines of each cell, and returns the rest (nil
+// when nothing is left).
+func splitLines(cells [][]string, n int) (part, rest [][]string) {
+	part, rest = make([][]string, len(cells)), make([][]string, len(cells))
+	more := false
+	for i, c := range cells {
+		part[i], rest[i] = c[:min(n, len(c))], c[min(n, len(c)):]
+		more = more || len(rest[i]) > 0
+	}
+	if !more {
+		return part, nil
+	}
+	return part, rest
+}

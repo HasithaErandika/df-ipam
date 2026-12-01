@@ -122,12 +122,17 @@ func (h *Handler) settingValues(in saveInput, interval int) (map[string]string, 
 }
 
 // saveSettings stores the connection. A token belongs to the firewall it was
-// made on: when the address changes without a new token, the old one is
-// removed, so it is never sent to a different host.
+// made on, over a checked connection: when the address changes, or certificate
+// checking is switched off, without a new token, the old one is removed. It is
+// never sent to a different host, or over an unchecked connection, unless
+// someone enters it again knowingly.
 func saveSettings(c *gin.Context, tx pgx.Tx, in saveInput, values map[string]string) error {
 	var oldURL string
+	oldVerify := true
 	_ = tx.QueryRow(c, `SELECT value #>> '{}' FROM settings WHERE key = 'fortigate.url'`).Scan(&oldURL)
+	_ = tx.QueryRow(c, `SELECT (value #>> '{}')::boolean FROM settings WHERE key = 'fortigate.verify_tls'`).Scan(&oldVerify)
 	movedHost := oldURL != "" && !strings.EqualFold(strings.TrimRight(oldURL, "/"), strings.TrimRight(in.URL, "/"))
+	movedHost = movedHost || (oldVerify && !in.VerifyTLS)
 	for k, val := range values {
 		if _, err := tx.Exec(c, `INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3::uuid)
 			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by`,

@@ -58,3 +58,30 @@ func TestPDFWithLongValues(t *testing.T) {
 		t.Fatalf("pdf: %d bytes, %d pages, %v", len(out), p.pdf.PageNo(), err)
 	}
 }
+
+// A row taller than a page goes on over the next pages instead of running off
+// the bottom: every line is drawn inside the printable area.
+func TestTallRowContinuesOnNextPage(t *testing.T) {
+	p := newPDF(Report{Title: "T", Columns: []string{"A", "B"}}, "", time.Now())
+	long := strings.Repeat("word ", 4000)
+	_ = p.row([]string{"x", long})
+	p.widths = p.layout()
+	p.pdf.SetHeaderFunc(p.header)
+	p.pdf.AddPage()
+	p.tableHeader()
+	_, pageH := p.pdf.GetPageSize()
+	p.drawRow(p.rows[0], false)
+	if y := p.pdf.GetY(); y > pageH-pdfBottom {
+		t.Fatalf("the row ran below the printable area: y=%.0f of %.0f", y, pageH)
+	}
+	if n := p.pdf.PageCount(); n < 3 {
+		t.Fatalf("a 98-line cell should take at least 3 pages, got %d", n)
+	}
+	part, rest := splitLines([][]string{{"a", "b", "c"}, {"d"}}, 2)
+	if len(part[0]) != 2 || len(part[1]) != 1 || len(rest[0]) != 1 || len(rest[1]) != 0 {
+		t.Fatalf("split: %v %v", part, rest)
+	}
+	if _, rest := splitLines([][]string{{"a"}}, 2); rest != nil {
+		t.Fatal("rest should be nil when everything fits")
+	}
+}

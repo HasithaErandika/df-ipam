@@ -19,10 +19,11 @@ import (
 type Handler struct {
 	conn           db.Conn
 	smtpConfigured bool
+	domains        []string // sign-in email domains (AUTH_ALLOWED_EMAIL_DOMAINS)
 }
 
-func New(conn db.Conn, smtpConfigured bool) *Handler {
-	return &Handler{conn: conn, smtpConfigured: smtpConfigured}
+func New(conn db.Conn, smtpConfigured bool, domains []string) *Handler {
+	return &Handler{conn: conn, smtpConfigured: smtpConfigured, domains: domains}
 }
 
 func (h *Handler) Register(g *auth.Guard) {
@@ -149,6 +150,11 @@ func applyUserChange(c *gin.Context, tx pgx.Tx, id string, in userChange) error 
 	if _, err := tx.Exec(c, `UPDATE users SET role = NULLIF($2, ''), is_active = $3, display_name = $4 WHERE id = $1::uuid`,
 		id, in.Role, in.IsActive, in.DisplayName); err != nil {
 		return err
+	}
+	if oldActive && !in.IsActive {
+		if err := auth.RevokeUser(c, tx, id); err != nil {
+			return err
+		}
 	}
 	return record(c, tx, "update", "user", id, map[string]any{"role": oldRole, "isActive": oldActive}, in)
 }

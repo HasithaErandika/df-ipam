@@ -97,3 +97,11 @@ func (s *Sessions) Revoke(ctx context.Context, tx pgx.Tx, token string) (string,
 	}
 	return userID, err
 }
+
+// RevokeUser ends every open session of a user, in the caller's transaction:
+// deactivating someone signs them out everywhere, and reactivating them later
+// can't bring an old session back.
+func RevokeUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	_, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = now() WHERE user_id = $1::uuid AND revoked_at IS NULL`, userID)
+	return err
+}

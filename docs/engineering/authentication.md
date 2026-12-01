@@ -14,7 +14,7 @@ The backend does the sign-in, so the browser never holds a Microsoft token:
 4. The person is found or added by their Microsoft object ID (`oid`), with `auth_provider = 'entra'`. **A new person has no role** and sees "Waiting for access" until an administrator gives one. A deactivated person is refused.
 5. The API starts a session and sets an `HttpOnly`, `SameSite=Lax` cookie: `__Host-dfipam_session` over HTTPS, `dfipam_session` on plain-HTTP local use. Only the token's SHA-256 hash is stored, in `sessions`.
 
-A session ends after 10 hours, after the idle timeout in System (default 30 minutes), at **Sign out**, or at once when the person is deactivated. Changes made with the cookie must send `X-Requested-With: DF-IPAM`, which another site can't add, so a forged form can't act for someone. Sign-ins, sign-outs and refused domains are in the audit log. A refused sign-in returns to `/?signin_error=` with a plain reason.
+A session ends after 10 hours, after the idle timeout in System (default 30 minutes), at **Sign out**, or at once when the person is deactivated: deactivating someone revokes every open session (`auth.RevokeUser`, in the same transaction), so reactivating them later needs a fresh sign-in. Changes made with the cookie must send `X-Requested-With: DF-IPAM`, which another site can't add, so a forged form can't act for someone. Sign-ins, sign-outs and refused domains are in the audit log. A refused sign-in returns to `/?signin_error=` with a plain reason.
 
 ### Setting it up in Entra ID
 
@@ -37,7 +37,7 @@ With `APP_ENV=production` (fixed by `docker-compose.prod.yml` and `docker-compos
 
 ## People and roles
 
-A first Microsoft sign-in with no matching account creates one with **no role**: the person sees "Waiting for access" until someone who may manage users gives them a role in **Users and roles**. Deactivating someone blocks them on their next request.
+A first Microsoft sign-in with no matching account creates one with **no role**: the person sees "Waiting for access" until someone who may manage users gives them a role in **Users and roles**. Deactivating someone ends all their sessions at once.
 
 Make the first administrator with `make admin EMAIL=<their email>`: it promotes an existing account, or adds a pending one that their first sign-in takes over. Audited.
 
