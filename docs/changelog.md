@@ -34,7 +34,7 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 **Monitor: fuller panels, less empty space.** Networks adds the address space (online now, unknown devices, new in the last hour, registered of usable addresses with a bar); Open alerts adds a breakdown by kind with how many opened in the last 24 hours (new `alertKinds` in `GET /dashboard`, one grouped query, database test); Server health adds monitored, up, down and not-checked figures and the share answering; Network links adds top providers and sites, and contracts ending in 90 days for commercial viewers; Firewall live adds each WAN line's use of its bandwidth, and its line list no longer cuts names short.
 
-**Dashboard: DHCP networks moved down,** after Servers by environment, IP register, Devices and Network links, so the summary cards come first.
+**Dashboard order:** the figures, then Servers by environment, IP register, Devices and Network links, then Networks and Open alerts, then DHCP networks, so the summary cards come first.
 
 **Monitor: Firewall live tidied.** The speed axis splits into round steps (0, 200, 400, 600 Mbps; 1, 2 or 5 times a power of ten, `web/src/lib/scale.ts`, with tests) instead of halves of the busiest reading (320.9, 641.9 Mbps), with room for the labels. The summary beside the chart is compact so memory always shows: VPN users, WAN lines and tunnels up in one row, traffic now, then CPU and memory side by side with sessions under them.
 

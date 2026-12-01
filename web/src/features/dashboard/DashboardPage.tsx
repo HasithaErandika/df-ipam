@@ -51,11 +51,6 @@ export function DashboardPage() {
           : <Stat label="Expiring holds" value={formatCount(t.expiringReservations)} tone={t.expiringReservations ? 'warn' : undefined} hint="Reservations, next 7 days" onClick={() => navigate('/reservations/expiring')} />}
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[3fr_2fr]">
-        <NetworksCard />
-        <AlertsCard d={d} />
-      </div>
-
       <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4 xl:[&>*:nth-child(3):last-child]:col-span-2">
         <Card title="Servers by environment" subtitle="Monitored entries and their latest check">
           {d.servers.length === 0 ? <EmptyState title="No monitored servers" body="Turn on Monitor for a server in the register to check it." /> : (
@@ -100,6 +95,11 @@ export function DashboardPage() {
           </div>
         </Card>
         <LinksCard />
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-[3fr_2fr]">
+        <NetworksCard />
+        <AlertsCard d={d} />
       </div>
 
       <Card title="DHCP networks" subtitle="Floors and Wi-Fi: pool use, and what answered in the last two scans" className="mt-4">
