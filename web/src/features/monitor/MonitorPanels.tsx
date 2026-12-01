@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { type LucideIcon } from 'lucide-react'
 import { Donut, LineChart, UseBar } from '../../components/monitorCharts'
+import { formatAxisRate } from '../../lib/scale'
 import { formatCount } from '../../lib/format'
 import { severities } from '../../lib/labels'
 import type { Dashboard, FirewallLive } from '../../lib/types'
@@ -74,7 +75,7 @@ export function ServerHealth({ d }: { d: Dashboard }) {
 export function Traffic({ points, live }: { points: TrafficPoint[]; live?: FirewallLive }) {
   return (
     <div className="space-y-3">
-      <LineChart caption="WAN traffic, all WAN interfaces" times={points.map((p) => p.at)} format={formatRate} height={200}
+      <LineChart caption="WAN traffic, all WAN interfaces" times={points.map((p) => p.at)} format={formatRate} tickFormat={formatAxisRate} height={200}
         series={[{ key: 'rx', label: 'Download', color: 'var(--chart-down)', values: points.map((p) => p.rx) }, { key: 'tx', label: 'Upload', color: 'var(--chart-up)', values: points.map((p) => p.tx) }]} />
       {live && (
         <ul className="grid gap-2 sm:grid-cols-2">

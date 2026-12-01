@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { niceTicks } from '../lib/scale'
 import { nearest, readoutClock, runs, tickClock, timeTicks } from '../lib/timeAxis'
 
 /** One slice or series: its name, value(s) and colour token. */
@@ -55,23 +56,24 @@ export interface Series { key: string; label: string; color: string; values: (nu
  * missed reading leaves a gap instead of squeezing time together. Ticks fall on
  * round Sri Lanka times; a crosshair shows every series at the reading nearest the pointer.
  */
-export function LineChart({ series, times, format, height = 180, caption, windowMs = 15 * 60_000, gapMs = 25_000, tickMs = 5 * 60_000 }: {
-  series: Series[]; times: number[]; format: (v: number) => string; height?: number; caption: string; windowMs?: number; gapMs?: number; tickMs?: number
+export function LineChart({ series, times, format, tickFormat = format, height = 180, caption, windowMs = 15 * 60_000, gapMs = 25_000, tickMs = 5 * 60_000 }: {
+  series: Series[]; times: number[]; format: (v: number) => string; tickFormat?: (v: number) => string; height?: number; caption: string
+  windowMs?: number; gapMs?: number; tickMs?: number
 }) {
   const [at, setAt] = useState<number | null>(null)
   const w = 600
-  const pad = { l: 64, r: 12, t: 8, b: 22 }
+  const pad = { l: 78, r: 12, t: 10, b: 22 }
   const n = times.length
   if (n < 2) return <p className="grid place-items-center text-[14px] text-ink-3" style={{ height }}>Collecting samples…</p>
   const end = times[n - 1]
   const start = end - windowMs
   const all = series.flatMap((s) => s.values.filter((v, i): v is number => v != null && times[i] >= start))
-  const max = Math.max(...all, 1) * 1.15
+  const ticks = niceTicks(Math.max(...all, 0)) // round steps: 0, 200, 400, 600 Mbps
+  const max = ticks[ticks.length - 1]
   const x = (t: number) => pad.l + ((t - start) / windowMs) * (w - pad.l - pad.r)
   const y = (v: number) => pad.t + (1 - v / max) * (height - pad.t - pad.b)
   const path = (vals: (number | null)[]) => runs(times, vals, gapMs).map((r) => r.filter((p) => p.t >= start)
     .map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('')).join('')
-  const ticks = [0, 0.5, 1].map((f) => f * (max / 1.15))
   const move = (e: React.MouseEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
     const t = start + ((((e.clientX - box.left) / box.width) * w - pad.l) / (w - pad.l - pad.r)) * windowMs
@@ -83,7 +85,7 @@ export function LineChart({ series, times, format, height = 180, caption, window
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth="1" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{format(t)}</text>
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{tickFormat(t)}</text>
           </g>
         ))}
         {timeTicks(start, end, tickMs).map((t) => (

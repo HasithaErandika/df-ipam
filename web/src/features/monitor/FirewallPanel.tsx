@@ -1,4 +1,3 @@
-import { UseBar } from '../../components/monitorCharts'
 import { formatCount } from '../../lib/format'
 import type { FirewallLive } from '../../lib/types'
 import { formatRate } from '../firewall/format'
@@ -9,13 +8,26 @@ import type { TrafficPoint } from './useMonitorData'
 function Count({ label, value, of, hint }: { label: string; value: number; of?: number; hint?: string }) {
   const tone = of == null || of === 0 ? 'text-ink' : value === of ? 'text-ok' : value === 0 ? 'text-danger' : 'text-warn'
   return (
-    <div className="rounded-lg bg-surface-2 px-3 py-2">
-      <div className="text-[11.5px] text-ink-3">{label}</div>
+    <div className="min-w-0 rounded-lg bg-surface-2 px-2.5 py-1.5">
+      <div className="truncate text-[11px] text-ink-3">{label}</div>
       <div className="flex items-baseline gap-1 tabular-nums">
-        <span className={`text-[22px] leading-tight font-semibold ${tone}`}>{formatCount(value)}</span>
-        {of != null && <span className="text-[12px] text-ink-3">of {of} up</span>}
+        <span className={`text-[20px] leading-tight font-semibold ${tone}`}>{formatCount(value)}</span>
+        {of != null && <span className="text-[11.5px] text-ink-3">/ {of}</span>}
       </div>
-      {hint && <div className="truncate text-[11.5px] text-ink-3">{hint}</div>}
+      {hint && <div className="truncate text-[11px] text-ink-3">{hint}</div>}
+    </div>
+  )
+}
+
+/** CPU or memory as a short bar: blue, amber from 70%, red from 85%. */
+function Load({ label, pct }: { label: string; pct: number | null }) {
+  const fill = pct == null ? '' : pct >= 85 ? 'var(--danger)' : pct >= 70 ? 'var(--meter-warning)' : 'var(--accent)'
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between text-[12px]"><span className="text-ink-2">{label}</span><span className="font-semibold text-ink tabular-nums">{pct == null ? '—' : `${pct}%`}</span></div>
+      <div role="meter" aria-label={label} aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2 rounded-full bg-track">
+        {pct != null && <div className="h-2 rounded-full" style={{ width: `${Math.max(pct, 2)}%`, backgroundColor: fill }} />}
+      </div>
     </div>
   )
 }
@@ -26,18 +38,21 @@ export function FirewallSummary({ fw }: { fw: FirewallLive }) {
   const sum = (k: 'rxBps' | 'txBps') => (wans.some((i) => i[k] != null) ? wans.reduce((n, i) => n + (i[k] ?? 0), 0) : null)
   const ssl = fw.vpnUsers.filter((u) => u.kind === 'ssl').length
   return (
-    <div className="space-y-2.5">
-      <Count label="VPN users online" value={fw.vpnUsers.length} hint={`${ssl} SSL · ${fw.vpnUsers.length - ssl} IPsec`} />
-      <div className="grid grid-cols-2 gap-2">
-        <Count label="WAN lines" value={wans.filter((i) => i.up).length} of={wans.length} />
-        <Count label="IPsec tunnels" value={fw.tunnels.filter((t) => t.phaseUp > 0).length} of={fw.tunnels.length} />
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        <Count label="VPN users" value={fw.vpnUsers.length} hint={`${ssl} SSL · ${fw.vpnUsers.length - ssl} IPsec`} />
+        <Count label="WAN lines up" value={wans.filter((i) => i.up).length} of={wans.length} />
+        <Count label="Tunnels up" value={fw.tunnels.filter((t) => t.phaseUp > 0).length} of={fw.tunnels.length} />
       </div>
-      <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-3">
-        <div><div className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-chart-down" />Download now</div><div className="text-[16px] font-semibold text-ink tabular-nums">{formatRate(sum('rxBps'))}</div></div>
-        <div><div className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-chart-up" />Upload now</div><div className="text-[16px] font-semibold text-ink tabular-nums">{formatRate(sum('txBps'))}</div></div>
+      <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-[11.5px] text-ink-3">
+        <div><div className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-chart-down" />Download now</div><div className="text-[15px] font-semibold text-ink tabular-nums">{formatRate(sum('rxBps'))}</div></div>
+        <div><div className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-chart-up" />Upload now</div><div className="text-[15px] font-semibold text-ink tabular-nums">{formatRate(sum('txBps'))}</div></div>
       </div>
-      {fw.cpu != null && <UseBar label="CPU" pct={fw.cpu} detail="Last minute" />}
-      {fw.memory != null && <UseBar label="Memory" pct={fw.memory} detail={fw.sessions == null ? 'In use' : `${formatCount(fw.sessions)} sessions open`} />}
+      <div className="grid grid-cols-2 gap-3 px-1">
+        <Load label="CPU" pct={fw.cpu} />
+        <Load label="Memory" pct={fw.memory} />
+      </div>
+      {fw.sessions != null && <div className="px-1 text-[11.5px] text-ink-3"><span className="font-medium text-ink-2 tabular-nums">{formatCount(fw.sessions)}</span> sessions open</div>}
     </div>
   )
 }
@@ -45,9 +60,9 @@ export function FirewallSummary({ fw }: { fw: FirewallLive }) {
 /** WAN traffic over the last 15 minutes beside the firewall in brief. */
 export function FirewallLivePanel({ points, fw }: { points: TrafficPoint[]; fw: FirewallLive }) {
   return (
-    <div className="grid h-full min-h-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid h-full min-h-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0"><Traffic points={points} live={fw} /></div>
-      <div className="min-w-0 overflow-hidden"><FirewallSummary fw={fw} /></div>
+      <div className="min-w-0"><FirewallSummary fw={fw} /></div>
     </div>
   )
 }
