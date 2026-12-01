@@ -60,6 +60,9 @@
   --map-c: #93dcc1;
   --map-ink: #131a26;
   --map-accent: #2257c9;
+  /* Firewall > Live traffic lines: download and upload (validated as a pair, light theme). */
+  --chart-down: #2257c9;
+  --chart-up: #0f9a8e;
   /* The DF-Atlas mark and the monitor's top rule. */
   --brand-deep: #1f4fae;
   --brand-night: #17305f;
@@ -97,6 +100,8 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-track: var(--track);
+  --color-chart-down: var(--chart-down);
+  --color-chart-up: var(--chart-up);
   --color-side: var(--side);
   --color-side-hover: var(--side-hover);
   --color-side-border: var(--side-border);

@@ -75,7 +75,7 @@ export function Traffic({ points, live }: { points: TrafficPoint[]; live?: Firew
   return (
     <div className="space-y-3">
       <LineChart caption="WAN traffic, all WAN interfaces" times={points.map((p) => p.at)} format={formatRate} height={200}
-        series={[{ key: 'rx', label: 'Download', color: 'var(--accent)', values: points.map((p) => p.rx) }, { key: 'tx', label: 'Upload', color: 'var(--addr-reserved)', values: points.map((p) => p.tx) }]} />
+        series={[{ key: 'rx', label: 'Download', color: 'var(--chart-down)', values: points.map((p) => p.rx) }, { key: 'tx', label: 'Upload', color: 'var(--chart-up)', values: points.map((p) => p.tx) }]} />
       {live && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {live.interfaces.filter((i) => i.role === 'wan' || i.link).map((i) => (

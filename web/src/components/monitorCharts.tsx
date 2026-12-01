@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { nearest, readoutClock, runs, tickClock, timeTicks } from '../lib/timeAxis'
 
 /** One slice or series: its name, value(s) and colour token. */
 export interface Slice { key: string; label: string; value: number; color: string }
@@ -49,28 +50,33 @@ export function Donut({ parts, center, caption, size = 168 }: { parts: Slice[]; 
 export interface Series { key: string; label: string; color: string; values: (number | null)[] }
 
 /**
- * Lines over time on one axis, with a recessive grid and a crosshair that
- * shows every series' value at the time under the pointer.
+ * Lines over time on one axis. Readings sit at the time they were taken, over a
+ * fixed window ending at the latest one, so the chart is true to the clock: a
+ * missed reading leaves a gap instead of squeezing time together. Ticks fall on
+ * round Sri Lanka times; a crosshair shows every series at the reading nearest the pointer.
  */
-export function LineChart({ series, times, format, height = 180, caption }: {
-  series: Series[]; times: number[]; format: (v: number) => string; height?: number; caption: string
+export function LineChart({ series, times, format, height = 180, caption, windowMs = 15 * 60_000, gapMs = 25_000, tickMs = 5 * 60_000 }: {
+  series: Series[]; times: number[]; format: (v: number) => string; height?: number; caption: string; windowMs?: number; gapMs?: number; tickMs?: number
 }) {
   const [at, setAt] = useState<number | null>(null)
   const w = 600
-  const pad = { l: 64, r: 8, t: 8, b: 22 }
-  const all = series.flatMap((s) => s.values.filter((v): v is number => v != null))
-  const max = Math.max(...all, 1) * 1.15
+  const pad = { l: 64, r: 12, t: 8, b: 22 }
   const n = times.length
-  const x = (i: number) => pad.l + (n <= 1 ? 0 : (i / (n - 1)) * (w - pad.l - pad.r))
+  if (n < 2) return <p className="grid place-items-center text-[14px] text-ink-3" style={{ height }}>Collecting samples…</p>
+  const end = times[n - 1]
+  const start = end - windowMs
+  const all = series.flatMap((s) => s.values.filter((v, i): v is number => v != null && times[i] >= start))
+  const max = Math.max(...all, 1) * 1.15
+  const x = (t: number) => pad.l + ((t - start) / windowMs) * (w - pad.l - pad.r)
   const y = (v: number) => pad.t + (1 - v / max) * (height - pad.t - pad.b)
-  const path = (vals: (number | null)[]) => vals.map((v, i) => (v == null ? '' : `${i === 0 || vals[i - 1] == null ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join('')
+  const path = (vals: (number | null)[]) => runs(times, vals, gapMs).map((r) => r.filter((p) => p.t >= start)
+    .map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('')).join('')
   const ticks = [0, 0.5, 1].map((f) => f * (max / 1.15))
   const move = (e: React.MouseEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
-    const px = ((e.clientX - box.left) / box.width) * w
-    setAt(n <= 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((px - pad.l) / (w - pad.l - pad.r)) * (n - 1)))))
+    const t = start + ((((e.clientX - box.left) / box.width) * w - pad.l) / (w - pad.l - pad.r)) * windowMs
+    setAt(nearest(times, t))
   }
-  if (n < 2) return <p className="grid place-items-center text-[14px] text-ink-3" style={{ height }}>Collecting samples…</p>
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${w} ${height}`} className="w-full" role="img" aria-label={caption} onMouseMove={move} onMouseLeave={() => setAt(null)}>
@@ -80,17 +86,18 @@ export function LineChart({ series, times, format, height = 180, caption }: {
             <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{format(t)}</text>
           </g>
         ))}
-        <text x={pad.l} y={height - 4} fontSize="11" fill="var(--ink-3)">{new Date(times[0]).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</text>
-        <text x={w - pad.r} y={height - 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">now</text>
+        {timeTicks(start, end, tickMs).map((t) => (
+          <text key={t} x={x(t)} y={height - 4} textAnchor="middle" fontSize="11" fill="var(--ink-3)">{tickClock.format(t)}</text>
+        ))}
         {series.map((s) => <path key={s.key} d={path(s.values)} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />)}
         {at != null && <>
-          <line x1={x(at)} x2={x(at)} y1={pad.t} y2={height - pad.b} stroke="var(--ink-3)" strokeWidth="1" strokeDasharray="3 3" />
-          {series.map((s) => s.values[at] != null && <circle key={s.key} cx={x(at)} cy={y(s.values[at]!)} r="4" fill={s.color} stroke="var(--surface)" strokeWidth="2" />)}
+          <line x1={x(times[at])} x2={x(times[at])} y1={pad.t} y2={height - pad.b} stroke="var(--ink-3)" strokeWidth="1" strokeDasharray="3 3" />
+          {series.map((s) => s.values[at] != null && <circle key={s.key} cx={x(times[at])} cy={y(s.values[at]!)} r="4" fill={s.color} stroke="var(--surface)" strokeWidth="2" />)}
         </>}
       </svg>
       {at != null && (
         <div className="pointer-events-none absolute top-1 right-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12.5px] shadow-sm">
-          <div className="text-ink-3">{new Date(times[at]).toLocaleTimeString('en-GB')}</div>
+          <div className="text-ink-3">{readoutClock.format(times[at])}</div>
           {series.map((s) => <div key={s.key} className="flex items-center gap-2"><span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />{s.label}: <span className="font-medium tabular-nums">{s.values[at] == null ? '—' : format(s.values[at]!)}</span></div>)}
         </div>
       )}

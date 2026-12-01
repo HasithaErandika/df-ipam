@@ -51,6 +51,12 @@ var Settings = []struct{ Key, Value string }{
 	{"links.sites", Locations}, // where network links start; Network setup > Locations
 }
 
+// Departments are Dialog Finance's starting departments. They are added only
+// while the list is empty (a new install, or every department deleted), so one
+// an Administrator renames or removes from a full list does not come back.
+var Departments = []string{"IT", "Cyber Security", "HR", "Finance", "Marketing", "Management",
+	"Operations", "Credit", "Recovery", "Risk and Compliance", "Legal", "Internal Audit", "Customer Service"}
+
 // Locations are where Dialog Finance's network links start.
 const Locations = `["DFHO - Head Office", "BCP - Nugegoda", "DFKA - Kandy"]`
 
@@ -85,6 +91,12 @@ func SQL() string {
 		fmt.Fprintf(&b, "INSERT INTO settings (key, value) VALUES (%s, %s::jsonb) ON CONFLICT (key) DO NOTHING;\n", quote(s.Key), quote(s.Value))
 	}
 	b.WriteString(firstLocations)
+	names := make([]string, len(Departments))
+	for i, d := range Departments {
+		names[i] = quote(d)
+	}
+	fmt.Fprintf(&b, "INSERT INTO departments (name) SELECT n FROM unnest(ARRAY[%s]) AS n "+
+		"WHERE NOT EXISTS (SELECT 1 FROM departments) ON CONFLICT DO NOTHING;\n", strings.Join(names, ", "))
 	return b.String()
 }
 

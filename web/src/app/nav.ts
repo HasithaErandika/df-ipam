@@ -41,7 +41,7 @@ export const nav: { group: string; items: NavItem[] }[] = [
   {
     group: 'Firewall',
     items: [
-      { to: '/firewall/live', label: 'Live', icon: Activity, anyOf: ['inventory:view', 'links:view'], summary: 'What the FortiGate reports now: interfaces and traffic, VPN tunnels and users, SD-WAN health and load.' },
+      { to: '/firewall/live', label: 'Live', icon: Activity, anyOf: ['inventory:view', 'links:view'], summary: 'What the FortiGate reports now: interfaces and traffic, VPN tunnels and users, and load.' },
       { to: '/firewall/import', label: 'Import', icon: Import, anyOf: ['inventory:edit', 'network:manage', 'links:create', 'links:edit'], summary: 'Bring networks, devices, servers and links from the FortiGate into DF-Atlas, after you check and confirm them.' },
     ],
   },

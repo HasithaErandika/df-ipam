@@ -29,22 +29,6 @@ func (c *Client) Tunnels(ctx context.Context) ([]TunnelStat, error) {
 	return out, c.get(ctx, "/api/v2/monitor/vpn/ipsec", &out)
 }
 
-// Health reads SD-WAN health checks. Firewalls without SD-WAN return none.
-func (c *Client) Health(ctx context.Context) ([]HealthMember, error) {
-	var raw map[string]map[string]HealthMember
-	if err := c.get(ctx, "/api/v2/monitor/virtual-wan/health-check", &raw); err != nil {
-		return nil, err
-	}
-	var out []HealthMember
-	for check, members := range raw {
-		for member, m := range members {
-			m.Check, m.Member = check, member
-			out = append(out, m)
-		}
-	}
-	return out, nil
-}
-
 // Usage reads current CPU, memory and session counts.
 func (c *Client) Usage(ctx context.Context) (Resources, error) {
 	var raw map[string][]struct {

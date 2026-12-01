@@ -42,27 +42,17 @@ type liveTunnel struct {
 	Link     *linkRef `json:"link"`
 }
 
-type liveHealth struct {
-	Check     string  `json:"check"`
-	Member    string  `json:"member"`
-	Status    string  `json:"status"`
-	LatencyMs float64 `json:"latencyMs"`
-	JitterMs  float64 `json:"jitterMs"`
-	LossPct   float64 `json:"lossPct"`
-}
-
 type liveView struct {
 	Firewall   string       `json:"firewall"`
 	At         time.Time    `json:"at"`
 	Interfaces []liveIface  `json:"interfaces"`
 	Tunnels    []liveTunnel `json:"tunnels"`
-	Health     []liveHealth `json:"health"`
 	// VPNUsers are the people connected over SSL or dial-up IPsec VPN now.
 	VPNUsers []fortigate.VPNUser `json:"vpnUsers"`
 	CPU      *int                `json:"cpu"`
 	Memory   *int                `json:"memory"`
 	Sessions *int                `json:"sessions"`
-	// Problems are parts the firewall wouldn't give, such as SD-WAN on a
-	// firewall without it, or a token whose profile can't read them.
+	// Problems are parts the firewall wouldn't give, such as those a token's
+	// admin profile can't read.
 	Problems []string `json:"problems"`
 }

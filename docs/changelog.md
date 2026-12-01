@@ -4,6 +4,8 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-01
 
+**DF-Atlas 1.0.2** (`web/package.json`, `api/openapi.yaml`, the server's start-up log): the security fixes, Firewall › Live and the Monitor's firewall summary below.
+
 **DF-Atlas 1.0.1** (`web/package.json`, `api/openapi.yaml`, the server's start-up log): the network map and the development mock FortiGate below.
 
 **Network map** ([discovery.md](product/discovery.md#network-map)). Discovery has a **Map** tab: each segment hangs on what routes it (the FortiGate interface that is its gateway, with up or down, or the router whose MAC answers at the gateway), with every address the scanner saw on it as its device icon, coloured by state (known, not in the register, unknown device, open alerts, not answering). **By type** counts each segment's devices by kind. Window: connected now, 24 h or 7 days; up to 150 addresses per segment. Selecting an icon opens its finding. It is a logical map from scans, not cabling. Drawn as a tree from left to right (down on a phone), with search, segment type, and Needs attention only. New read-only endpoint `GET /discovery/map` (`inventory:view`); no schema change.
@@ -21,6 +23,18 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 - **Checked, nothing to fix:** every transaction is rolled back or committed and every result set closed (no connection leaks); every table has row-level security; the app role can't change or delete audit rows and has no special powers; exports are protected against spreadsheet formulas; sign-in uses PKCE, a nonce and one-time state; `govulncheck` and `pnpm audit` find no known vulnerabilities.
 
 **Screens that no longer vanish when they can't load.** The dashboard's Network links card shows loading rows, and a "Couldn't load" line with **Try again** on failure; so do the linked network links on segment and register pages, and the severity counts on Alerts. A Discovery link to a finding that no longer exists (`?finding=…`) says so instead of opening nothing.
+
+**Charts are true to the clock.** The Monitor's WAN traffic and each WAN line's chart in Firewall › Live spaced readings evenly by count, so a missed reading (a hidden browser tab pauses them, or the firewall didn't answer) squeezed time together, times were in the browser's zone, and the right edge said "now" however old the last reading was. Now each reading sits at the time the firewall gave it, over a fixed window (15 minutes on the Monitor, 5 in Live) ending at the latest reading; missed readings leave a gap instead of a straight line; ticks fall on round Sri Lanka times; hover shows the nearest reading with its time (`web/src/lib/timeAxis.ts`, with tests).
+
+**Monitor: Firewall live.** The WAN traffic panel became **Firewall live**: the traffic chart with each line's rates, beside VPN users online (SSL and IPsec), WAN lines and IPsec tunnels up, download and upload now, CPU, memory and sessions. Counts only, never names, as it is on a wall.
+
+**Firewall › Live redesigned.** A live marker and six tiles at the top (WAN lines up, IPsec tunnels up, VPN users, CPU, memory, sessions); a card per WAN line with download and upload against its bandwidth and a chart of the last 5 minutes (hover for the reading); tunnels with down ones first and "partly up" named; other interfaces folded away. The chart's two colours are tokens (`--chart-down`, `--chart-up`), checked as a pair for colour-blind separation.
+
+**No SD-WAN.** Dialog Finance has none, so Live no longer reads the firewall's SD-WAN health checks (`/monitor/virtual-wan/health-check`), shows no SD-WAN card, and never reports SD-WAN as something it couldn't read. The mock FortiGate stops answering it too.
+
+**Locations are added only in Network setup.** The **+** button beside Source location (link form and Firewall › Import) is gone; the field chooses from the list in Network setup › Locations.
+
+**Departments fill themselves in.** The seed, run on every start, adds IT, Cyber Security, HR, Finance, Marketing, Management, Operations, Credit, Recovery, Risk and Compliance, Legal, Internal Audit and Customer Service while the list is empty, so a new install, or a list someone emptied, has them. A department deleted from a full list stays deleted.
 
 **Security fixes from the audit leads.**
 - **The team mailbox no longer gets contract dates.** Contract end dates are commercial (`links:commercial_view`), but the daily summary sent to the team mailbox listed every contract ending soon, whoever set the address. The team summary now leaves contracts out; each person who may see link costs gets them in their own summary, with or without a team mailbox.

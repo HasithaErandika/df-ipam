@@ -31,15 +31,6 @@ type TunnelStat struct {
 	} `json:"proxyid"`
 }
 
-// HealthMember is one SD-WAN member's measurements in one health check.
-type HealthMember struct {
-	Check, Member string
-	Status        string  `json:"status"`
-	Latency       float64 `json:"latency"`
-	Jitter        float64 `json:"jitter"`
-	Loss          float64 `json:"packet_loss"`
-}
-
 // IfaceConfig is a configured interface.
 type IfaceConfig struct {
 	Name     string `json:"name"`

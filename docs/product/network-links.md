@@ -83,7 +83,7 @@ Every change is in the audit log in the same transaction: added, changed (each f
 
 **Network setup > Network links** (`network:manage`): the link types (name, whether it is a VPN type, in use or switched off; a type links use can't be removed), the reminder days, and the approved LKR per USD rate. Changes are confirmed and audited.
 
-**Network setup > Locations** (`network:manage`, `/network-setup/locations`): the sites links start from, from 1 to 100, each listed once. A new system starts with **DFHO - Head Office**, **BCP - Nugegoda** and **DFKA - Kandy**; the seed never changes a list someone has edited. Add, rename and remove, each confirmed and audited. A renamed or removed location stays on links already recorded there until someone edits them. People with `network:manage` can also add one from the source location field, in the link form and in Firewall › Import.
+**Network setup > Locations** (`network:manage`, `/network-setup/locations`): the sites links start from, from 1 to 100, each listed once. A new system starts with **DFHO - Head Office**, **BCP - Nugegoda** and **DFKA - Kandy**; the seed never changes a list someone has edited. Add, rename and remove, each confirmed and audited. A renamed or removed location stays on links already recorded there until someone edits them. The link form and Firewall › Import only choose from this list: locations are added here, nowhere else.
 
 ## Permissions
 

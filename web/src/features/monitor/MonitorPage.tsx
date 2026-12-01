@@ -5,7 +5,8 @@ import { ErrorState, SkeletonRows } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { formatAgo, formatCount } from '../../lib/format'
 import { notConnected } from '../firewall/LiveView'
-import { AlertsDonut, Panel, Pools, ServerHealth, Tile, Traffic } from './MonitorPanels'
+import { FirewallLivePanel } from './FirewallPanel'
+import { AlertsDonut, Panel, Pools, ServerHealth, Tile } from './MonitorPanels'
 import { NetworksByKind } from './NetworksPanel'
 import { MonitorHeader } from './MonitorHeader'
 import { LinksSummary } from './MorePanels'
@@ -87,11 +88,11 @@ export function MonitorPage() {
             </div>
 
             <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-12">
-              <Panel icon={Activity} title="WAN traffic" note={fw ? `${fw.firewall} · ${formatAgo(fw.at)}` : 'last 15 minutes'} className={m.links.data ? 'xl:col-span-6' : 'xl:col-span-8'}>
-                {fw ? <Traffic points={m.traffic} live={fw} /> : <p className="py-4 text-[13px] text-ink-3">{firewallNote(m.canLinks, m.firewall.error, m.firewall.isPending)}</p>}
+              <Panel icon={Activity} title="Firewall live" note={fw ? `${fw.firewall} · updated ${formatAgo(fw.at)} · last 15 minutes` : 'last 15 minutes'} className={m.links.data ? 'xl:col-span-6' : 'xl:col-span-9'}>
+                {fw ? <FirewallLivePanel points={m.traffic} fw={fw} /> : <p className="py-4 text-[13px] text-ink-3">{firewallNote(m.canLinks, m.firewall.error, m.firewall.isPending)}</p>}
               </Panel>
               {m.links.data && <Panel icon={Cable} title="Network links" note="by status and type" className="xl:col-span-3"><LinksSummary l={m.links.data} fw={fw} settings={m.linkSettings.data} /></Panel>}
-              <Panel icon={Gauge} title="DHCP pool use" note="fullest first" className={m.links.data ? 'xl:col-span-3' : 'xl:col-span-4'}><Pools d={d} /></Panel>
+              <Panel icon={Gauge} title="DHCP pool use" note="fullest first" className="xl:col-span-3"><Pools d={d} /></Panel>
             </div>
           </>
         )}

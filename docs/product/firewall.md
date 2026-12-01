@@ -9,7 +9,7 @@ The API token's admin profile needs read access to: System (interfaces, DHCP ser
 | | What | When | Stored |
 | --- | --- | --- | --- |
 | Scheduled read | Address table (ARP), DHCP leases, VPN sessions | Every N minutes, when switched on in System > FortiGate | Yes, as Discovery evidence (sightings), which raises alerts and feeds reports |
-| Live | Interfaces and traffic, IPsec tunnels, VPN users, SD-WAN health, CPU, memory, sessions | Every 10 seconds while someone watches | No |
+| Live | Interfaces and traffic, IPsec tunnels, VPN users, CPU, memory, sessions | Every 10 seconds while someone watches | No |
 | Import | WAN lines and tunnels, networks, devices, servers | When someone presses Fetch | Only what people confirm |
 
 Live doesn't replace the scheduled read: Discovery's alerts (unknown devices, conflicts, unregistered addresses) need evidence kept over time, and Live keeps nothing.
@@ -18,10 +18,11 @@ Live doesn't replace the scheduled read: Discovery's alerts (unknown devices, co
 
 `/firewall/live` (`inventory:view` or `links:view`), read at most once every 10 seconds however many people watch:
 
-- **Interfaces:** state, address, role, port speed, errors, and download and upload rates worked out from the byte counters, with a bar against the link's bandwidth or the port speed. WAN and recorded interfaces show by default.
+- **At a glance:** WAN lines up (of all), IPsec tunnels up, VPN users (SSL and IPsec), CPU and memory with bars (amber from 70%, red from 85%), and sessions, with a live marker showing when the firewall was last read.
+- **WAN lines:** a card per WAN or recorded interface: state, address, port speed, the network link it belongs to, errors, and download and upload rates worked out from the byte counters, each as a share of the link's bandwidth (or the port speed). A small chart draws both directions over the last 5 minutes against the bandwidth, with the reading under the pointer on hover; the browser gathers it while the page is open, and nothing is stored.
+- **Other interfaces** (LAN, DMZ, VLAN, management) are hidden until **Show** is switched on.
 - **VPN users:** everyone connected over SSL VPN or dial-up IPsec, with their tunnel address and where they connected from.
-- **IPsec tunnels:** phase 2 selectors up, and traffic in and out.
-- **SD-WAN health:** latency, jitter and packet loss per health check and member.
+- **IPsec tunnels:** up, partly up or down (phase 2 selectors), down ones first, and traffic in and out.
 - **Load:** CPU, memory and sessions.
 
 People who may see network links also see which link each interface and tunnel belongs to, and a link's page shows a **Live from the firewall** card.

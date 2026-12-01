@@ -7,7 +7,7 @@ import (
 	"dfipam/api/internal/integrations/fortigate"
 )
 
-// take reads the firewall once. Interfaces are required; tunnels, SD-WAN,
+// take reads the firewall once. Interfaces are required; tunnels,
 // roles and load are optional, and a part that fails is named in Problems.
 func (s *sampler) take(ctx context.Context, client *fortigate.Client) (liveView, error) {
 	name, err := client.Status(ctx)
@@ -19,7 +19,7 @@ func (s *sampler) take(ctx context.Context, client *fortigate.Client) (liveView,
 		return liveView{}, err
 	}
 	now := time.Now()
-	v := liveView{Firewall: name, At: now, Interfaces: []liveIface{}, Tunnels: []liveTunnel{}, Health: []liveHealth{}, VPNUsers: []fortigate.VPNUser{}, Problems: []string{}}
+	v := liveView{Firewall: name, At: now, Interfaces: []liveIface{}, Tunnels: []liveTunnel{}, VPNUsers: []fortigate.VPNUser{}, Problems: []string{}}
 	seconds := now.Sub(s.prevAt).Seconds()
 	counters := map[string][2]uint64{}
 	roles := map[string]string{}
@@ -66,16 +66,9 @@ func (s *sampler) tunnels(ctx context.Context, client *fortigate.Client, v *live
 	}
 }
 
-// extras adds SD-WAN health and the firewall's load.
+// extras adds the VPN users and the firewall's load. Dialog Finance has no
+// SD-WAN, so its health checks are not read.
 func (s *sampler) extras(ctx context.Context, client *fortigate.Client, v *liveView) {
-	if health, err := client.Health(ctx); err == nil {
-		for _, m := range health {
-			v.Health = append(v.Health, liveHealth{Check: m.Check, Member: m.Member, Status: m.Status, LatencyMs: m.Latency, JitterMs: m.Jitter, LossPct: m.Loss})
-		}
-		sortByName(v.Health, func(x liveHealth) string { return x.Check + " " + x.Member })
-	} else {
-		v.Problems = append(v.Problems, "SD-WAN health: "+err.Error())
-	}
 	if users, err := client.VPNUsers(ctx); err == nil {
 		v.VPNUsers = users
 	} else {

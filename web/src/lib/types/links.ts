@@ -91,7 +91,6 @@ export interface FirewallLive {
   firewall: string; at: string
   interfaces: { name: string; alias: string; ip: string; role: string; up: boolean; speedMbps: number; rxBps: number | null; txBps: number | null; rxBytes: number; txBytes: number; errors: number; link: FirewallLinkRef | null }[]
   tunnels: { name: string; gateway: string; phaseUp: number; phases: number; rxBps: number | null; txBps: number | null; comments: string; link: FirewallLinkRef | null }[]
-  health: { check: string; member: string; status: string; latencyMs: number; jitterMs: number; lossPct: number }[]
   vpnUsers: FirewallVPNUser[]
   cpu: number | null; memory: number | null; sessions: number | null
   problems: string[]

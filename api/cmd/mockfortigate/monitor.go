@@ -128,12 +128,3 @@ func (w *world) ssl(*http.Request) any {
 	}
 	return out
 }
-
-func (w *world) health(*http.Request) any {
-	m := func(lat, jit float64) obj {
-		return obj{"status": "up", "latency": lat + rand.Float64()*lat/5, "jitter": jit * rand.Float64(), "packet_loss": 0.0, //nolint:gosec // invented data
-			"packet_sent": 3600, "packet_received": 3600, "sla_targets_met": []int{1}, "session": 40 + rand.IntN(400)} //nolint:gosec // invented data
-	}
-	return obj{"Default_DNS": obj{"wan1": m(3.8, 0.6), "wan2": m(11.5, 3.2)}, "Office365": obj{"wan1": m(36, 1.4), "wan2": m(58, 6.5)},
-		"Core-Banking-API": obj{"wan1": m(14, 0.9), "wan2": m(27, 4.1)}}
-}

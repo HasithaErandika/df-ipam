@@ -87,7 +87,6 @@ func (w *world) endpoints() []endpoint {
 		{"monitor/user/device/query", w.detected},
 		{"monitor/vpn/ssl", w.ssl},
 		{"monitor/vpn/ipsec", w.ipsec},
-		{"monitor/virtual-wan/health-check", w.health},
 		{"cmdb/system/interface", w.ifaceConfigs},
 		{"cmdb/system.dhcp/server", w.dhcpServers},
 		{"cmdb/firewall/address", w.addresses},

@@ -48,7 +48,7 @@ func (h *Handler) firewallClient(c *gin.Context) (*fortigate.Client, bool) {
 	return client, true
 }
 
-// live returns the firewall's interfaces, tunnels, SD-WAN health and load,
+// live returns the firewall's interfaces, tunnels, VPN users and load,
 // each matched to the link recorded for it. Nothing is stored.
 func (h *Handler) live(c *gin.Context) {
 	client, ok := h.firewallClient(c)

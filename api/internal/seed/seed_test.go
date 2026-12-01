@@ -61,3 +61,17 @@ func TestLocationsAreDialogFinanceSites(t *testing.T) {
 		t.Fatal("the seed must replace only the untouched first location")
 	}
 }
+
+// Departments fill an empty list only, so a department someone removes from a
+// full list stays removed.
+func TestDepartmentsFillOnlyAnEmptyList(t *testing.T) {
+	sql := SQL()
+	if !strings.Contains(sql, "WHERE NOT EXISTS (SELECT 1 FROM departments)") {
+		t.Fatal("departments must be added only while the list is empty")
+	}
+	for _, d := range []string{"'IT'", "'HR'", "'Cyber Security'", "'Finance'"} {
+		if !strings.Contains(sql, d) {
+			t.Errorf("department %s missing", d)
+		}
+	}
+}
