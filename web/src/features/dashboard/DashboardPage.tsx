@@ -56,12 +56,6 @@ export function DashboardPage() {
         <AlertsCard d={d} />
       </div>
 
-      <Card title="DHCP networks" subtitle="Floors and Wi-Fi: pool use, and what answered in the last two scans" className="mt-4">
-        {d.floors.length === 0
-          ? <EmptyState title="No DHCP networks yet" body="Add each floor or Wi-Fi network, with its DHCP pool, in Network setup > Segments to see its use here." />
-          : <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">{d.floors.map((f) => <DhcpNetworkCard key={f.id} network={f} />)}</div>}
-      </Card>
-
       <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4 xl:[&>*:nth-child(3):last-child]:col-span-2">
         <Card title="Servers by environment" subtitle="Monitored entries and their latest check">
           {d.servers.length === 0 ? <EmptyState title="No monitored servers" body="Turn on Monitor for a server in the register to check it." /> : (
@@ -107,6 +101,12 @@ export function DashboardPage() {
         </Card>
         <LinksCard />
       </div>
+
+      <Card title="DHCP networks" subtitle="Floors and Wi-Fi: pool use, and what answered in the last two scans" className="mt-4">
+        {d.floors.length === 0
+          ? <EmptyState title="No DHCP networks yet" body="Add each floor or Wi-Fi network, with its DHCP pool, in Network setup > Segments to see its use here." />
+          : <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">{d.floors.map((f) => <DhcpNetworkCard key={f.id} network={f} />)}</div>}
+      </Card>
       <p className="mt-4 text-center text-[11.5px] text-ink-3">Signed in as {me.email}{me.roleName ? ` · ${me.roleName}` : ''}. Figures refresh every minute.</p>
     </>
   )
