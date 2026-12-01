@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, EmptyState, Input, Select, StateBadge } from '../../components/ui'
+import { Card, EmptyState, Input, Pagination, Select, StateBadge } from '../../components/ui'
 import { post, put } from '../../lib/api'
 import { segmentKinds } from '../../lib/labels'
 import { useSegments } from '../../lib/queries'
@@ -9,6 +9,7 @@ import type { ReviewProps, SaveTask } from './FirewallImport'
 import { shown } from './format'
 import { ListTools, SaveBar } from './ImportParts'
 import { netOpen } from './reviewCounts'
+import { useImportList } from './useImportList'
 
 type Net = FirewallInventory['networks'][number]
 interface Pick { on: boolean; name: string; kind: string }
@@ -31,7 +32,9 @@ export function NetworksReview({ inv, busy, onSave }: ReviewProps) {
   const openRows = rows.filter(netOpen)
   const chosen = inv.networks.filter((n) => netOpen(n) && pick(n).on)
   const unnamed = chosen.filter((n) => !n.existing && !pick(n).name.trim()).length
-  const chooseAll = (on: boolean) => setPicks((all) => ({ ...all, ...Object.fromEntries(openRows.map((n) => [n.key, { ...pick(n), on }])) }))
+  const setOn = (items: Net[], on: boolean) => setPicks((all) => ({ ...all, ...Object.fromEntries(items.map((n) => [n.key, { ...pick(n), on }])) }))
+  const chooseAll = (on: boolean) => setOn(openRows, on)
+  const list = useImportList(rows, (n) => n.key, netOpen, setOn)
   const tasks = (): SaveTask[] => chosen.map((n) => {
     const p = pick(n)
     if (!n.existing) {
@@ -58,12 +61,12 @@ export function NetworksReview({ inv, busy, onSave }: ReviewProps) {
         allChosen={openRows.length > 0 && openRows.every((n) => pick(n).on)} chooseAll={chooseAll} />
       {rows.length === 0 ? <EmptyState title="Every network is up to date" body="Choose All to see them." /> : (
         <ul className="divide-y divide-line">
-          {rows.map((n) => {
+          {list.shown.map((n) => {
             const p = pick(n)
             const id = `fw-net-${n.key.replace(/[^a-z0-9]/gi, '-')}`
             return (
               <li key={n.key} className={`grid gap-3 px-4 py-3 lg:grid-cols-[auto_1fr_220px_170px] lg:items-center ${p.on ? 'bg-accent-soft/30' : ''}`}>
-                <input id={id} type="checkbox" className="size-4 accent-[var(--accent)]" disabled={!netOpen(n)} checked={p.on} onChange={(e) => set(n, { on: e.target.checked })} />
+                <input id={id} type="checkbox" className="size-4 accent-[var(--accent)]" disabled={!netOpen(n)} checked={p.on} onChange={(e) => list.toggle(n, e.target.checked, list.shift(e))} />
                 <label htmlFor={id} className="min-w-0 cursor-pointer text-[13px]">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-medium text-ink">{n.network}</span>
@@ -85,6 +88,7 @@ export function NetworksReview({ inv, busy, onSave }: ReviewProps) {
           })}
         </ul>
       )}
+      {list.pager && <Pagination {...list.pager} />}
       <SaveBar count={chosen.length} noun={chosen.length === 1 ? 'network' : 'networks'} busy={busy} disabled={unnamed > 0}
         note={unnamed ? `${unnamed} new segment${unnamed === 1 ? '' : 's'} need${unnamed === 1 ? 's' : ''} a name` : undefined}
         onClear={() => setPicks({})} onSave={() => onSave(tasks(), 'network changes')} />

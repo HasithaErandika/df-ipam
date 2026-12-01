@@ -126,6 +126,7 @@ export interface FirewallInventory {
   devices: {
     mac: string; ip: string; hostname: string; os: string; vendor: string; kind: string; interface: string; online: boolean; sources: string[]
     privateMac: boolean; deviceType: string; platform: string; deviceId: string | null; deviceStatus: 'none' | 'pending' | 'approved' | 'rejected'; deviceName: string
+    entraUser: string; entraUserName: string; entraDevice: string
   }[]
   servers: {
     ip: string; name: string; mac: string; sources: { kind: 'address' | 'vip' | 'reserved'; name: string; comment: string }[]

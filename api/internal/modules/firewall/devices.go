@@ -30,6 +30,18 @@ type devProposal struct {
 	DeviceID     *string `json:"deviceId"`
 	DeviceStatus string  `json:"deviceStatus"`
 	DeviceName   string  `json:"deviceName"`
+	// The device's user in Microsoft Intune (Entra ID), as Discovery shows it,
+	// from the latest sighting of this MAC that carried one.
+	EntraUser     string `json:"entraUser"`
+	EntraUserName string `json:"entraUserName"`
+	EntraDevice   string `json:"entraDevice"`
+}
+
+type entraRow struct {
+	MAC      string `db:"mac"`
+	User     string `db:"entra_user"`
+	UserName string `db:"entra_user_name"`
+	Device   string `db:"entra_device"`
 }
 
 type deviceRow struct {
@@ -101,12 +113,27 @@ func (h *Handler) devices(ctx context.Context, client *fortigate.Client, out *in
 			d.DeviceID, d.DeviceStatus, d.DeviceName = &id, r.Status, r.Name
 		}
 	}
+	if err := h.entraUsers(ctx, found, keys); err != nil {
+		return err
+	}
 	for _, d := range found {
 		d.DeviceType, d.Platform = guessType(d.Kind, d.OS), guessPlatform(d.OS)
 		out.Devices = append(out.Devices, *d)
 	}
 	sort.Slice(out.Devices, func(i, j int) bool { return out.Devices[i].MAC < out.Devices[j].MAC })
 	return nil
+}
+
+// entraUsers adds each MAC's Intune user, in one query for the whole list.
+func (h *Handler) entraUsers(ctx context.Context, found macs, keys []string) error {
+	rows, err := db.All[entraRow](ctx, h.conn, `SELECT DISTINCT ON (mac) mac::text AS mac, entra_user, entra_user_name, entra_device
+		FROM sightings WHERE mac = ANY($1::macaddr[]) AND entra_user <> '' ORDER BY mac, entra_seen_at DESC NULLS LAST`, keys)
+	for _, r := range rows {
+		if d := found[r.MAC]; d != nil {
+			d.EntraUser, d.EntraUserName, d.EntraDevice = r.User, r.UserName, r.Device
+		}
+	}
+	return err
 }
 
 func appendOnce(list []string, v string) []string {

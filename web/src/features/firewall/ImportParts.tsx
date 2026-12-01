@@ -84,6 +84,7 @@ export function ListTools({ all, open, onlyOpen, setOnlyOpen, allChosen, chooseA
       <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-2">
         <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={allChosen} disabled={open === 0} onChange={(e) => chooseAll(e.target.checked)} />Choose all
       </label>
+      <span className="text-[12px] text-ink-3 max-md:hidden">Shift-click to choose a range</span>
       {children}
       <div role="radiogroup" aria-label="Show" className="ml-auto inline-flex h-8 items-center rounded-[5px] border border-line-strong bg-surface-2 p-0.5">
         {opt(true, 'To review', open)}{opt(false, 'All', all)}

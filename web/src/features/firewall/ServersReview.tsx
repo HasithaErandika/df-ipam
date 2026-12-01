@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, EmptyState, Input, Select, StateBadge } from '../../components/ui'
+import { Card, EmptyState, Input, Pagination, Select, StateBadge } from '../../components/ui'
 import { post } from '../../lib/api'
 import { ipTypes } from '../../lib/labels'
 import type { FirewallInventory } from '../../lib/types'
 import type { ReviewProps, SaveTask } from './FirewallImport'
 import { ListTools, SaveBar } from './ImportParts'
 import { hostOpen } from './reviewCounts'
+import { useImportList } from './useImportList'
 
 type Host = FirewallInventory['servers'][number]
 interface Pick { on: boolean; name: string; ipType: string; monitor: boolean }
@@ -27,7 +28,9 @@ export function ServersReview({ inv, busy, onSave }: ReviewProps) {
   const rows = inv.servers.filter((h) => !onlyOpen || hostOpen(h))
   const openRows = rows.filter(hostOpen)
   const chosen = inv.servers.filter((h) => hostOpen(h) && pick(h).on)
-  const chooseAll = (on: boolean) => setPicks((all) => ({ ...all, ...Object.fromEntries(openRows.map((h) => [h.ip, { ...pick(h), on }])) }))
+  const setOn = (items: Host[], on: boolean) => setPicks((all) => ({ ...all, ...Object.fromEntries(items.map((h) => [h.ip, { ...pick(h), on }])) }))
+  const chooseAll = (on: boolean) => setOn(openRows, on)
+  const list = useImportList(rows, (h) => h.ip, hostOpen, setOn)
   const tasks = (): SaveTask[] => chosen.map((h) => {
     const p = pick(h)
     return { label: `Register ${h.ip} as ${p.name || 'unnamed'} in ${h.segmentName}`, run: () => post('/ip-addresses', {
@@ -43,12 +46,12 @@ export function ServersReview({ inv, busy, onSave }: ReviewProps) {
         allChosen={openRows.length > 0 && openRows.every((h) => pick(h).on)} chooseAll={chooseAll} />
       {rows.length === 0 ? <EmptyState title="Every named host is registered" body="Choose All to see them." /> : (
         <ul className="divide-y divide-line">
-          {rows.map((h) => {
+          {list.shown.map((h) => {
             const p = pick(h)
             const id = `fw-host-${h.ip.replace(/\./g, '-')}`
             return (
               <li key={h.ip} className={`grid gap-3 px-4 py-3 lg:grid-cols-[auto_1fr_220px_170px_auto] lg:items-center ${p.on ? 'bg-accent-soft/30' : ''}`}>
-                <input id={id} type="checkbox" className="size-4 accent-[var(--accent)]" disabled={!hostOpen(h)} checked={p.on} onChange={(e) => set(h, { on: e.target.checked })} />
+                <input id={id} type="checkbox" className="size-4 accent-[var(--accent)]" disabled={!hostOpen(h)} checked={p.on} onChange={(e) => list.toggle(h, e.target.checked, list.shift(e))} />
                 <label htmlFor={id} className="min-w-0 cursor-pointer text-[13px]">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-medium text-ink">{h.ip}</span>
@@ -68,6 +71,7 @@ export function ServersReview({ inv, busy, onSave }: ReviewProps) {
           })}
         </ul>
       )}
+      {list.pager && <Pagination {...list.pager} />}
       <SaveBar count={chosen.length} noun={chosen.length === 1 ? 'address' : 'addresses'} busy={busy}
         onClear={() => setPicks({})} onSave={() => onSave(tasks(), 'register entries')} />
     </Card>

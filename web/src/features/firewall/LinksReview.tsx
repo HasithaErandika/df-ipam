@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Card, EmptyState, FormError, useConfirm } from '../../components/ui'
+import { Card, EmptyState, FormError, Pagination, useConfirm } from '../../components/ui'
 import { post } from '../../lib/api'
 import { useInvalidate } from '../../lib/queries'
 import { useCan } from '../../lib/session'
@@ -10,6 +10,7 @@ import { linkKeys, useLinkSettings, useProviders } from '../links/queries'
 import { ListTools, SaveBar, type SavedItem } from './ImportParts'
 import { type Choice, missing, ProposalCard, startChoice } from './ProposalCard'
 import { linkOpen } from './reviewCounts'
+import { useImportList } from './useImportList'
 
 /**
  * WAN interfaces and tunnels as Network Links: tick what to add or update and
@@ -45,7 +46,9 @@ export function LinksReview({ review, onSaved }: { review: FirewallReview; onSav
   const updates = picked.filter((p) => p.existing && choice(p.key).fields.length > 0)
   const blocked = adds.filter((p) => missing(choice(p.key)).length > 0)
   const openShown = shown.filter(linkOpen)
-  const chooseAll = (on: boolean) => setChoices((all) => ({ ...all, ...Object.fromEntries(openShown.map((p) => [p.key, { ...all[p.key], picked: on }])) }))
+  const setOn = (items: typeof proposals, on: boolean) => setChoices((all) => ({ ...all, ...Object.fromEntries(items.map((p) => [p.key, { ...all[p.key], picked: on }])) }))
+  const chooseAll = (on: boolean) => setOn(openShown, on)
+  const list = useImportList(shown, (p) => p.key, linkOpen, setOn)
   const note = blocked.length ? `${blocked.length} still need${blocked.length === 1 ? 's' : ''} details`
     : !canAdd && adds.length ? 'You may update links, not add them.' : !canEdit && updates.length ? 'You may add links, not update them.' : undefined
   const save = async () => {
@@ -65,11 +68,12 @@ export function LinksReview({ review, onSaved }: { review: FirewallReview; onSav
       {shown.length === 0
         ? <EmptyState title="Everything is recorded" body="Every interface and tunnel matches its network link. Choose All to see them." />
         : <ul className="space-y-2 p-4">
-            {shown.map((p) => choice(p.key) && (
+            {list.shown.map((p) => choice(p.key) && (
               <ProposalCard key={p.key} p={p} c={choice(p.key)} settings={settings.data} providers={providers.data ?? []}
-                onChange={(c) => setChoices((all) => ({ ...all, [p.key]: c }))} />
+                onChange={(c) => setChoices((all) => ({ ...all, [p.key]: c }))} onPick={(on, shift) => list.toggle(p, on, shift)} />
             ))}
           </ul>}
+      {list.pager && <Pagination {...list.pager} />}
       {apply.error ? <div className="px-4 pb-3"><FormError error={apply.error} /></div> : null}
       <SaveBar count={adds.length + updates.length} noun="links" note={note} busy={apply.isPending}
         disabled={blocked.length > 0 || (!canAdd && adds.length > 0) || (!canEdit && updates.length > 0)}

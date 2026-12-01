@@ -135,6 +135,11 @@ func TestFirewallInventoryAgainstDatabase(t *testing.T) {
 	gw.Store("203.0.113.1")
 	srv := fakeFortiGate(t, &gw)
 	e := newAPI(t, func(d *Deps) { d.LinkFirewall = fakeFirewall{srv.URL} })
+	// Intune named this PC's user on an earlier sighting: the device list shows them, as Discovery does.
+	if _, err := e.tx.Exec(e.ctx, `INSERT INTO sightings (ip, mac, source, is_static, entra_user, entra_user_name, entra_device, entra_seen_at)
+		VALUES ('192.168.1.30', 'aa:bb:cc:00:00:01', 'arp', false, 'nimal@example.com', 'Nimal Perera', 'HR-PC-07', now())`); err != nil {
+		t.Fatal(err)
+	}
 	inv := e.call("GET", "/firewall/inventory", nil, 200)["data"].(map[string]any)
 	nets := map[string]map[string]any{}
 	for _, n := range inv["networks"].([]any) {
@@ -150,7 +155,8 @@ func TestFirewallInventoryAgainstDatabase(t *testing.T) {
 		t.Fatal("a WAN interface is a network link, not a segment")
 	}
 	dev := inv["devices"].([]any)[0].(map[string]any)
-	if dev["hostname"] != "HR-PC-07" || dev["platform"] != "windows" || dev["deviceStatus"] != "none" {
+	if dev["hostname"] != "HR-PC-07" || dev["platform"] != "windows" || dev["deviceStatus"] != "none" ||
+		dev["entraUser"] != "nimal@example.com" || dev["entraUserName"] != "Nimal Perera" {
 		t.Fatalf("device: %v", dev)
 	}
 	servers := map[string]map[string]any{}

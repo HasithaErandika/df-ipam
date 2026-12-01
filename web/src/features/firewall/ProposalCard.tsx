@@ -30,8 +30,8 @@ export function missing(c: Choice): string[] {
 const kinds = { interface: 'WAN interface', ipsec: 'Site-to-site tunnel', dialup: 'Dial-up VPN' }
 
 /** One interface or tunnel from the firewall: its facts, and the choice to add it or update its link. */
-export function ProposalCard({ p, c, onChange, settings, providers }: {
-  p: FirewallProposal; c: Choice; onChange: (c: Choice) => void; settings?: LinkSettings; providers: LinkProvider[]
+export function ProposalCard({ p, c, onChange, onPick, settings, providers }: {
+  p: FirewallProposal; c: Choice; onChange: (c: Choice) => void; onPick: (on: boolean, shift: boolean) => void; settings?: LinkSettings; providers: LinkProvider[]
 }) {
   const set = (patch: Partial<Choice>) => onChange({ ...c, ...patch })
   const upToDate = p.existing && p.changes.length === 0
@@ -39,7 +39,7 @@ export function ProposalCard({ p, c, onChange, settings, providers }: {
   return (
     <li className={`rounded-md border bg-surface ${c.picked ? 'border-accent/60 ring-1 ring-accent/20' : 'border-line'}`}>
       <label className="flex cursor-pointer items-start gap-3 px-4 py-3" htmlFor={id}>
-        <input id={id} type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={c.picked} disabled={Boolean(upToDate)} onChange={(e) => set({ picked: e.target.checked })} />
+        <input id={id} type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={c.picked} disabled={Boolean(upToDate)} onChange={(e) => onPick(e.target.checked, Boolean((e.nativeEvent as MouseEvent).shiftKey))} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-ink">{p.title}</span>
