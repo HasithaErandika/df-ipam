@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Navigate, useParams } from 'react-router'
 import { useDialogParam } from '../../lib/dialogParam'
 import { Card, DataTable, FilterBar, FilterSelect, PageHeader, PathTabs, SearchInput, Segmented } from '../../components/ui'
 import { list } from '../../lib/api'
@@ -83,13 +84,28 @@ function Findings() {
   )
 }
 
+const layouts = [{ value: '', text: 'Cards' }, { value: 'map', text: 'Map' }]
+
+/** Every segment, as cards or as a map of what routes it and what was seen on it. */
+function Segments() {
+  const f = useFilters(['layout'] as const)
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-end"><Segmented label="Layout" value={f.values.layout} onChange={(v) => f.set('layout', v)} options={layouts} /></div>
+      {f.values.layout === 'map' ? <NetworkMap /> : <SegmentsOverview />}
+    </div>
+  )
+}
+
 export function DiscoveryPage() {
-  const tab = useRouteTab(['discovery', 'segments', 'map', 'scans'])
+  const tab = useRouteTab(['discovery', 'segments', 'scans'])
+  // The map was its own tab in 1.0.1; old links open it in Segments.
+  if (useParams().tab === 'map') return <Navigate to="/discovery/segments?layout=map" replace />
   return (
     <>
       <PageHeader title="Discovery" description="Everything the scanner and the firewall have seen. Evidence only: the register changes only when a person decides." actions={<ScanSummary compact />} />
-      <PathTabs base="/discovery" tabs={[{ key: 'discovery', label: 'Findings' }, { key: 'segments', label: 'Segments' }, { key: 'map', label: 'Map' }, { key: 'scans', label: 'Scan status' }]} />
-      {tab === 'scans' ? <ScanStatusPanel /> : tab === 'segments' ? <SegmentsOverview /> : tab === 'map' ? <NetworkMap /> : <Findings />}
+      <PathTabs base="/discovery" tabs={[{ key: 'discovery', label: 'Findings' }, { key: 'segments', label: 'Segments' }, { key: 'scans', label: 'Scan status' }]} />
+      {tab === 'scans' ? <ScanStatusPanel /> : tab === 'segments' ? <Segments /> : <Findings />}
     </>
   )
 }

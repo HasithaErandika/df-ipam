@@ -54,12 +54,12 @@ If pings can't be sent (for example the kernel runs out of buffers), the segment
 
 ## Network map
 
-**Discovery › Map** (`/discovery/map`) draws the network as the scanner sees it, from `GET /discovery/map`, as a tree from left to right: what routes each segment, the segment, then its devices (on a phone the tree runs down). A long branch keeps its root in view while scrolling. It is a logical map, not cabling: the scanner never asks switches (no SNMP, LLDP or CDP), so it can't show which port a device is plugged into.
+**Discovery › Segments** shows every segment as **Cards** or as a **Map** (`/discovery/segments?layout=map`; the old `/discovery/map` address opens it). The map draws the network as the scanner sees it, from `GET /discovery/map`, as a tree from left to right: what routes each segment, the segment, then its devices (on a phone the tree runs down). A long branch keeps its root in view while scrolling. It is a logical map, not cabling: the scanner never asks switches (no SNMP, LLDP or CDP), so it can't show which port a device is plugged into.
 
 - **What routes each segment.** A segment whose gateway address is one of the connected FortiGate's interface addresses hangs on the firewall, with that interface's name and whether it is up (a down interface draws its branch dashed red). Otherwise segments hang on the router whose MAC answers at their gateway, so segments that share one gateway MAC share one router. Segments with no gateway seen are grouped apart. Without a FortiGate, only the gateway MAC groups them.
 - **Every address seen** on each segment, as its device icon (see [Identifying devices](#identifying-devices)), gateway first, in the chosen window: **Connected now** (default), 24 h or 7 days. Up to 150 per segment are drawn; the rest are counted and the segment's page lists them. Each icon opens its finding.
 - **State as colour, apart from the icon:** known, not in the register, unknown device (orange), open alerts (red), not answering now (faded, dashed), gateway (dark).
-- **By type** counts each segment's devices by icon, orange where some need attention.
+- **Devices / By type:** By type counts each segment's devices by icon, orange where some need attention.
 - Each segment shows its interface (up or down), how many were seen, and how many are unknown or alerting. A busy segment shows 48 icons first, and the rest on request.
 - **Find** a segment, IP, MAC or name: matching segments stay and matching icons are ringed. Filters by segment type and **Needs attention only**; counts of unknown devices and open alerts open the matching findings.
 

@@ -1,10 +1,13 @@
-// Command mockfortigate is a stand-in FortiGate for local development only. It
-// answers the read-only REST calls DF-Atlas makes, with a made-up firewall built
-// around the segments it is given, so the Firewall and Discovery screens can be
-// seen working without a real firewall. Never point a production DF-Atlas at it:
-// everything it reports is invented. It refuses to start with APP_ENV=production.
+// Command mockfortigate is a stand-in FortiGate 100F for local development only.
+// It answers the read-only REST calls DF-Atlas makes, in FortiOS 7.4's format,
+// for an invented head office: two internet lines, a VLAN per floor and purpose,
+// about 200 staff with laptops and phones, servers and hypervisors, switches,
+// access points, printers, cameras and meeting-room screens, IPsec tunnels and
+// SSL VPN users. Devices come and go, and staff devices keep working hours.
+// Never point a production DF-Atlas at it: everything it reports is invented.
+// It refuses to start with APP_ENV=production.
 //
-//	mockfortigate -segments segments.json -listen :8443 -token mock-token
+//	mockfortigate -listen 127.0.0.1:8443 -token mock-token
 package main
 
 import (
@@ -14,7 +17,6 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
-	"encoding/json"
 	"flag"
 	"log"
 	"math/big"
@@ -28,28 +30,19 @@ func main() {
 	if strings.EqualFold(os.Getenv("APP_ENV"), "production") {
 		log.Fatal("mockfortigate is for development only: it reports invented data")
 	}
-	file := flag.String("segments", "segments.json", "segments exported from DF-Atlas (make mock-fortigate writes it)")
-	listen := flag.String("listen", ":8443", "address to listen on")
+	listen := flag.String("listen", "127.0.0.1:8443", "address to listen on")
 	token := flag.String("token", envOr("MOCK_FORTIGATE_TOKEN", "mock-token"), "API token DF-Atlas must send")
 	flag.Parse()
 
-	raw, err := os.ReadFile(*file)
-	if err != nil {
-		log.Fatalf("read segments: %v", err)
-	}
-	var segs []segment
-	if err := json.Unmarshal(raw, &segs); err != nil {
-		log.Fatalf("segments file: %v", err)
-	}
-	w := build(segs)
-	log.Printf("mock FortiGate %s: %d interfaces, %d hosts, listening on https://%s", hostname, len(w.ifaces), len(w.hosts), *listen)
+	w := newWorld()
+	log.Printf("mock FortiGate %s %s: %d interfaces, %d devices, listening on https://%s", hostname, version, len(w.ifaces), len(w.hosts), *listen)
 
 	cert, err := selfSigned()
 	if err != nil {
 		log.Fatal(err)
 	}
 	srv := &http.Server{
-		Addr: *listen, Handler: auth(*token, w.routes()), ReadHeaderTimeout: 5 * time.Second,
+		Addr: *listen, Handler: handler(*token, w.endpoints()), ReadHeaderTimeout: 5 * time.Second,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}},
 	}
 	log.Fatal(srv.ListenAndServeTLS("", ""))
@@ -60,21 +53,6 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-// auth accepts only GET with the expected bearer token, like a read-only API admin.
-func auth(token string, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer "+token {
-			http.Error(w, `{"http_status":401}`, http.StatusUnauthorized)
-			return
-		}
-		if r.Method != http.MethodGet {
-			http.Error(w, `{"http_status":405}`, http.StatusMethodNotAllowed)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // selfSigned makes a throwaway certificate, as a FortiGate's factory one is

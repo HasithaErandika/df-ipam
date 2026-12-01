@@ -107,19 +107,19 @@ db-setup: migrate-up seed ## Migrate, then seed
 # Development only: a stand-in FortiGate that reports invented devices, so the
 # Firewall and Discovery screens can be seen with data. Never use it in production.
 MOCK_MACS := mac::text LIKE '__:__:__:df:%'
-mock-fortigate: ## Dev only: run a mock FortiGate built around your segments on https://127.0.0.1:8443 (token mock-token)
-	@$(LOAD_ENV) [ "$${APP_ENV:-}" != production ] || { echo "Not in production"; exit 1; }; mkdir -p $(BIN); \
-	$(COMPOSE) exec -T db psql -qAt -U postgres -d "$${POSTGRES_DB:-dfipam}" -c "SELECT COALESCE(json_agg(json_build_object('name', name, 'kind', kind, \
-	  'network', network::text, 'gateway', host(gateway), 'vlan', vlan, 'dhcpStart', host(dhcp_start), 'dhcpEnd', host(dhcp_end)) ORDER BY name), '[]') FROM segments" > $(BIN)/mock-segments.json
-	@echo "In DF-Atlas: System > FortiGate, address https://$${MOCK_LISTEN:-127.0.0.1:8443}, token mock-token, certificate check off."
-	@echo "It reports invented devices: run make mock-fortigate-clean when you are done."
-	cd api && go run ./cmd/mockfortigate -segments bin/mock-segments.json -listen "$${MOCK_LISTEN:-127.0.0.1:8443}"
+mock-fortigate: ## Dev only: run a mock FortiGate 100F (invented head office) on https://127.0.0.1:8443, token mock-token
+	@$(LOAD_ENV) if [ "$${APP_ENV:-}" = production ] && [ "$(CONFIRM)" != yes ]; then \
+	  echo "api/.env says APP_ENV=production. The mock reports invented devices that will land in this database."; \
+	  echo "Only on a test system: make mock-fortigate CONFIRM=yes"; exit 1; fi; \
+	echo "In DF-Atlas: System > FortiGate, address https://$${MOCK_LISTEN:-127.0.0.1:8443}, token mock-token, certificate check off."; \
+	echo "It reports invented devices: run make mock-fortigate-clean when you are done."; \
+	cd api && env -u APP_ENV go run ./cmd/mockfortigate -listen "$${MOCK_LISTEN:-127.0.0.1:8443}"
 
 mock-fortigate-clean: ## Dev only: delete what the mock FortiGate reported (sightings, alerts, undecided devices)
-	@$(LOAD_ENV) [ "$${APP_ENV:-}" != production ] || { echo "Not in production"; exit 1; }; \
+	@$(LOAD_ENV) \
 	$(COMPOSE) exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d "$${POSTGRES_DB:-dfipam}" \
 	  -c "BEGIN" \
-	  -c "DELETE FROM alerts WHERE $(MOCK_MACS) OR ip IN ('10.212.134.200', '10.212.134.201', '10.212.140.5')" \
+	  -c "DELETE FROM alerts WHERE $(MOCK_MACS) OR (mac IS NULL AND (ip << '10.212.134.192/28' OR ip << '10.212.140.0/26'))" \
 	  -c "DELETE FROM sightings WHERE $(MOCK_MACS) OR (source = 'vpn' AND vpn_user LIKE 'demo.user%')" \
 	  -c "DELETE FROM devices WHERE $(MOCK_MACS) AND status <> 'approved'" \
 	  -c "COMMIT" && echo "Removed what the mock FortiGate reported. Turn the FortiGate connection off in System > FortiGate."

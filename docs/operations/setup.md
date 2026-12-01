@@ -67,8 +67,8 @@ The scanner sees MAC addresses only on networks the server itself is on. With `H
 | `make test-db` | Database and API tests on a throwaway database |
 | `make db-shell` | `psql` as the owner |
 | `make db-reset CONFIRM=yes` | **Delete all local data** and start empty |
-| `make mock-fortigate` | **Development only.** A mock FortiGate around your segments, on `https://127.0.0.1:8443` (token `mock-token`): connect it in System › FortiGate with the certificate check off. It reports invented devices and refuses to run with `APP_ENV=production` |
-| `make mock-fortigate-clean` | Delete what the mock reported: sightings, alerts and undecided devices with `df` as the MAC's fourth byte |
+| `make mock-fortigate` | **Development only.** A mock FortiGate 100F on `https://127.0.0.1:8443` (token `mock-token`) for an invented head office: 14 VLANs, about 200 staff with laptops and phones, servers, switches, access points, printers, cameras and meeting-room screens, tunnels and VPN users, answering in FortiOS 7.4's format. Connect it in System › FortiGate with the certificate check off, then bring its networks and servers in with Firewall › Import. With `APP_ENV=production` in `api/.env` it asks for `CONFIRM=yes`, as its devices land in that database |
+| `make mock-fortigate-clean` | Delete what the mock reported: sightings, alerts and undecided devices with `df` as the MAC's fourth byte. Segments and register entries you imported stay; delete them in the app |
 
 A restart doesn't scan straight away: the first scan waits until the scan interval has passed since the last one. Use **Scan now** to scan at once.
 

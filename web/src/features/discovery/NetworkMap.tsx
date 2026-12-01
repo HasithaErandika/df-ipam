@@ -30,7 +30,7 @@ function filterSegments(all: MapSegment[], kind: string, attention: boolean, q: 
  */
 export function NetworkMap() {
   const navigate = useNavigate()
-  const f = useFilters(['seen', 'view', 'kind', 'q', 'attention'] as const)
+  const f = useFilters(['seen', 'show', 'kind', 'q', 'attention'] as const)
   const seen = f.values.seen || 'now'
   const q = useQuery({ queryKey: ['/discovery', 'map', seen], queryFn: () => get<MapSegment[]>(`/discovery/map?seen=${seen}`), refetchInterval: 30_000 })
   const fw = useFirewallLive()
@@ -55,7 +55,7 @@ export function NetworkMap() {
         <div className="space-y-3 border-b border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Find a segment, IP, MAC or name" />
-            <Segmented label="Show" value={f.values.view} onChange={(v) => f.set('view', v)} options={views} />
+            <Segmented label="Show" value={f.values.show} onChange={(v) => f.set('show', v)} options={views} />
             <Segmented label="Segment type" value={f.values.kind} onChange={(v) => f.set('kind', v)} options={kinds} />
             <Switch id="map-attention" checked={f.values.attention === '1'} onChange={(on) => f.set('attention', on ? '1' : '')} label="Needs attention only" />
             <div className="ml-auto"><Segmented label="Seen within" value={seen} onChange={(v) => f.set('seen', v === 'now' ? '' : v)} options={windows} /></div>
@@ -65,7 +65,7 @@ export function NetworkMap() {
         </div>
         {shown.length === 0
           ? <EmptyState title="Nothing matches" body="Change the search or the filters." />
-          : <div className="space-y-8 p-4">{groups.map((g) => <MapTree key={g.key} g={g} view={f.values.view} q={text} />)}</div>}
+          : <div className="space-y-8 p-4">{groups.map((g) => <MapTree key={g.key} g={g} view={f.values.show} q={text} />)}</div>}
       </Card>
       {nodes.length === 0 && shown.length > 0 && <Notice>Nothing answered in this window. Choose a longer window, or start a scan.</Notice>}
     </div>
