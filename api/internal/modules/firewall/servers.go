@@ -30,6 +30,9 @@ type hostProposal struct {
 	IPType      string         `json:"ipType"`
 	Notes       []string       `json:"notes"`
 	Registered  *registeredRef `json:"registered"`
+	// InPool is true inside the segment's DHCP pool: the register refuses those
+	// addresses (they change), so the device is approved instead.
+	InPool bool `json:"inPool"`
 }
 
 type registeredRef struct {
@@ -123,6 +126,7 @@ func place(p *hostProposal, segs []segmentRecord) {
 	for _, s := range segs {
 		if n, err := netip.ParsePrefix(s.Network); err == nil && n.Contains(a) {
 			p.SegmentID, p.SegmentName, p.SegmentKind = s.ID, s.Name, s.Kind
+			p.InPool = inRange(a, s.DHCPStart, s.DHCPEnd)
 			break
 		}
 	}
@@ -133,4 +137,14 @@ func place(p *hostProposal, segs []segmentRecord) {
 	if p.SegmentID == "" && p.Registered == nil {
 		p.Notes = append(p.Notes, "Not inside any segment: add its network first (Networks tab or Network setup).")
 	}
+	if p.InPool && p.Registered == nil {
+		p.Notes = append(p.Notes, "Inside the segment's DHCP pool, so it can't be registered: approve the device on the Devices tab instead, or move the pool in Network setup.")
+	}
+}
+
+// inRange says whether a lies from start to end, both written as addresses.
+func inRange(a netip.Addr, start, end string) bool {
+	lo, err1 := netip.ParseAddr(start)
+	hi, err2 := netip.ParseAddr(end)
+	return err1 == nil && err2 == nil && lo.Compare(a) <= 0 && a.Compare(hi) <= 0
 }

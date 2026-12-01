@@ -16,6 +16,7 @@ const sourceText = { address: 'Address object', vip: 'Published (virtual IP)', r
 
 function stateBadge(h: Host) {
   if (h.registered) return <StateBadge tone="ok">Registered{h.registered.name ? ` as ${h.registered.name}` : ''}</StateBadge>
+  if (h.segmentId && h.inPool) return <StateBadge tone="neutral">In the DHCP pool</StateBadge>
   return h.segmentId ? <StateBadge tone="accent">Not registered</StateBadge> : <StateBadge tone="neutral">No segment</StateBadge>
 }
 

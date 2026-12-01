@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Card, EmptyState, SkeletonRows, useConfirm } from '../../components/ui'
-import { errorMessage, get } from '../../lib/api'
+import { errorMessage, fieldIssues, get } from '../../lib/api'
 import { inventoryKeys, useInvalidate } from '../../lib/queries'
 import { useCan } from '../../lib/session'
 import type { FirewallInventory, FirewallReview } from '../../lib/types'
@@ -45,7 +45,7 @@ export function FirewallImport() {
     mutationFn: async (tasks: SaveTask[]) => {
       const out: SavedItem[] = []
       for (const [i, t] of tasks.entries()) {
-        try { await t.run(); out.push({ key: String(i), label: t.label, ok: true }) } catch (e) { out.push({ key: String(i), label: t.label, ok: false, error: errorMessage(e) }) }
+        try { await t.run(); out.push({ key: String(i), label: t.label, ok: true }) } catch (e) { out.push({ key: String(i), label: t.label, ok: false, error: Object.values(fieldIssues(e)).join(' ') || errorMessage(e) }) }
       }
       return out
     },

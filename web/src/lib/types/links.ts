@@ -129,7 +129,7 @@ export interface FirewallInventory {
     entraUser: string; entraUserName: string; entraDevice: string
   }[]
   servers: {
-    ip: string; name: string; mac: string; sources: { kind: 'address' | 'vip' | 'reserved'; name: string; comment: string }[]
+    ip: string; name: string; mac: string; inPool: boolean; sources: { kind: 'address' | 'vip' | 'reserved'; name: string; comment: string }[]
     segmentId: string; segmentName: string; segmentKind: string; ipType: string; notes: string[]
     registered: { id: string; ip: string; name: string } | null
   }[]
