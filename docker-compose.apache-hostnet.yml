@@ -4,7 +4,12 @@
 # the web container, which Apache mode doesn't start, and every person would
 # share one client address (127.0.0.1) for rate limits, sign-in and the audit log.
 # There is no web container, so the API listens on loopback only.
+# On the host network the backend reaches PostgreSQL on loopback, so the database
+# is published there (localhost only, never on the LAN).
 services:
+  db:
+    ports:
+      - 127.0.0.1:${POSTGRES_PORT:-5432}:5432
   backend:
     environment:
       API_LISTEN_ADDR: 127.0.0.1:${API_PORT:-8080}
