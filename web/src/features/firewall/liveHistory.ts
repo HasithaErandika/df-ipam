@@ -4,8 +4,8 @@ import type { FirewallLive } from '../../lib/types'
 /** One reading of an interface's traffic. */
 export interface Sample { at: number; rx: number | null; tx: number | null }
 
-/** Readings kept per interface: 30 at one every 10 seconds is the last 5 minutes. */
-export const historyLength = 30
+/** Readings kept per interface: 90 at one every 10 seconds is the last 15 minutes, as on the Monitor. */
+export const historyLength = 90
 
 /**
  * The last few minutes of traffic per interface, gathered in the browser from

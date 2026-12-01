@@ -11,7 +11,7 @@ const windowMs = historyLength * 10_000
 const gapMs = 25_000
 
 /**
- * Download and upload over the last 5 minutes, true to the clock: each reading
+ * Download and upload over the last 15 minutes, true to the clock: each reading
  * sits at the time the firewall gave it, the window ends at the latest one, and
  * missed readings leave a gap. One scale: the line's bandwidth when known
  * (dashed), otherwise the busiest reading. Hover shows the reading nearest the pointer.
@@ -20,7 +20,7 @@ export function TrafficChart({ samples, capacityBps, label }: { samples: Sample[
   const [hover, setHover] = useState<number | null>(null)
   const times = samples.map((s) => s.at)
   if (samples.filter((s) => s.rx != null || s.tx != null).length < 2) {
-    return <div className="flex h-16 items-center justify-center rounded bg-surface-2 text-[12px] text-ink-3">Collecting the last 5 minutes of traffic…</div>
+    return <div className="flex h-16 items-center justify-center rounded bg-surface-2 text-[12px] text-ink-3">Collecting the last 15 minutes of traffic…</div>
   }
   const end = times[times.length - 1]
   const start = end - windowMs
@@ -29,13 +29,13 @@ export function TrafficChart({ samples, capacityBps, label }: { samples: Sample[
   const y = (v: number) => H - 2 - (v / top) * (H - 4)
   const path = (vals: (number | null)[]) => runs(times, vals, gapMs).map((r) => r.filter((p) => p.t >= start)
     .map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')).join(' ')
-  const ticks = timeTicks(start, end, 60_000)
+  const ticks = timeTicks(start, end, 5 * 60_000) // round five minutes: 14:05, 14:10
   const h = hover == null ? null : samples[hover]
   const pct = (t: number) => `${(x(t) / W) * 100}%`
   return (
     <div>
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${label}: download and upload over the last 5 minutes`}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${label}: download and upload over the last 15 minutes`}
           className="h-16 w-full cursor-crosshair overflow-visible"
           onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); setHover(nearest(times, start + ((e.clientX - b.left) / b.width) * windowMs)) }}
           onMouseLeave={() => setHover(null)}>

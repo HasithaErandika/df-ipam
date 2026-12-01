@@ -19,7 +19,7 @@ Live doesn't replace the scheduled read: Discovery's alerts (unknown devices, co
 `/firewall/live` (`inventory:view` or `links:view`), read at most once every 10 seconds however many people watch:
 
 - **At a glance:** WAN lines up (of all), IPsec tunnels up, VPN users (SSL and IPsec), CPU and memory with bars (amber from 70%, red from 85%), and sessions, with a live marker showing when the firewall was last read.
-- **WAN lines:** a card per WAN or recorded interface: state, address, port speed, the network link it belongs to, errors, and download and upload rates worked out from the byte counters, each as a share of the link's bandwidth (or the port speed). A small chart draws both directions over the last 5 minutes against the bandwidth, with the reading under the pointer on hover; the browser gathers it while the page is open, and nothing is stored.
+- **WAN lines:** a card per WAN or recorded interface: state, address, port speed, the network link it belongs to, errors, and download and upload rates worked out from the byte counters, each as a share of the link's bandwidth (or the port speed). A small chart draws both directions over the last 15 minutes against the bandwidth, with the reading under the pointer on hover; the browser gathers it while the page is open, and nothing is stored.
 - **Other interfaces** (LAN, DMZ, VLAN, management) are hidden until **Show** is switched on.
 - **VPN users:** everyone connected over SSL VPN or dial-up IPsec, with their tunnel address and where they connected from.
 - **IPsec tunnels:** up, partly up or down (phase 2 selectors), down ones first, and traffic in and out.
