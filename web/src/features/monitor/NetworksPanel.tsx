@@ -1,6 +1,6 @@
 import { AlertTriangle, Cloud, Server, ShieldCheck, Wifi, type LucideIcon } from 'lucide-react'
 import { formatCount } from '../../lib/format'
-import type { Segment } from '../../lib/types'
+import type { Dashboard, Segment } from '../../lib/types'
 import { attention } from '../network/segmentList'
 
 const kinds: { kind: Segment['kind']; title: string; icon: LucideIcon; tint: string }[] = [
@@ -11,8 +11,9 @@ const kinds: { kind: Segment['kind']; title: string; icon: LucideIcon; tint: str
 ]
 
 /** Every network by type, with what is online, registered and usable, as on the dashboard. */
-export function NetworksByKind({ segments }: { segments: Segment[] }) {
+export function NetworksByKind({ segments, d }: { segments: Segment[]; d: Dashboard }) {
   return (
+    <div className="space-y-3">
     <div className="grid grid-cols-2 gap-2.5">
       {kinds.map(({ kind, title, icon: Icon, tint }) => {
         const rows = segments.filter((s) => s.kind === kind)
@@ -34,6 +35,25 @@ export function NetworksByKind({ segments }: { segments: Segment[] }) {
           </div>
         )
       })}
+    </div>
+    <AddressSpace segments={segments} d={d} />
+    </div>
+  )
+}
+
+/** All networks together: what is online, how full the register is, and what nobody has approved. */
+function AddressSpace({ segments, d }: { segments: Segment[]; d: Dashboard }) {
+  const usable = segments.reduce((n, s) => n + s.usableSize, 0)
+  const registered = segments.reduce((n, s) => n + s.registered, 0)
+  const pct = usable ? (registered / usable) * 100 : 0
+  const figures: [string, number, string][] = [['Online now', d.totals.online, 'text-ink'], ['Unknown devices', d.totals.unknownDevices, d.totals.unknownDevices ? 'text-warn' : 'text-ink'], ['New in the last hour', d.totals.newLastHour, 'text-ink']]
+  return (
+    <div className="rounded-lg border border-line p-3">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {figures.map(([k, v, tone]) => <div key={k} className="rounded-md bg-surface-2 py-1.5"><div className="truncate text-[10.5px] text-ink-3">{k}</div><div className={`text-[16px] font-semibold tabular-nums ${tone}`}>{formatCount(v)}</div></div>)}
+      </div>
+      <div className="mt-2.5 flex items-baseline justify-between text-[12px]"><span className="text-ink-2">Registered of usable addresses</span><span className="text-ink tabular-nums"><span className="font-semibold">{formatCount(registered)}</span> of {formatCount(usable)} · {pct.toFixed(pct < 10 ? 1 : 0)}%</span></div>
+      <div className="mt-1 h-2 rounded-full bg-track"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.max(Math.min(pct, 100), 1)}%` }} /></div>
     </div>
   )
 }

@@ -104,6 +104,11 @@ func (h *Handler) dashboard(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	kinds, err := db.All[alertKind](c, h.conn, alertKindsSQL)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	var totals struct {
 		PendingDevices  int64 `json:"pendingDevices"`
 		PendingRequests int64 `json:"pendingRequests"`
@@ -135,5 +140,5 @@ func (h *Handler) dashboard(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, http.StatusOK, gin.H{"floors": floors, "alerts": alerts, "servers": servers, "totals": totals, "recentAlerts": recent})
+	httpx.OK(c, http.StatusOK, gin.H{"floors": floors, "alerts": alerts, "servers": servers, "totals": totals, "recentAlerts": recent, "alertKinds": kinds})
 }

@@ -82,7 +82,7 @@ export function MonitorPage() {
             </div>
 
             <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-12">
-              {m.canNetwork && <Panel icon={Network} title="Networks" note={`${formatCount(segs.length)} segments`} className="xl:col-span-5"><NetworksByKind segments={segs} /></Panel>}
+              {m.canNetwork && <Panel icon={Network} title="Networks" note={`${formatCount(segs.length)} segments`} className="xl:col-span-5"><NetworksByKind segments={segs} d={d} /></Panel>}
               <Panel icon={BellRing} title="Open alerts" note="by severity" className="xl:col-span-3"><AlertsDonut d={d} /></Panel>
               <Panel icon={HeartPulse} title="Server health" note="by environment" className={m.canNetwork ? 'xl:col-span-4' : 'xl:col-span-9'}><ServerHealth d={d} /></Panel>
             </div>

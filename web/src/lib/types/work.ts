@@ -123,4 +123,6 @@ export interface Dashboard {
     blocked: number; held: number; online: number; unknownDevices: number; approvedDevices: number; rejectedDevices: number; newLastHour: number
   }
   recentAlerts: { id: string; type: string; severity: Severity; message: string; ip: string | null; segment: string | null; openedAt: string }[]
+  /** Open alerts by kind, busiest first, with how many opened in the last 24 hours. */
+  alertKinds?: { type: string; count: number; newDay: number }[]
 }

@@ -57,7 +57,7 @@ paths:
     get: { summary: The signed-in user's own account details, responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Error' } } }
   /dashboard:
     get:
-      summary: "Floor DHCP use, open alerts by severity, server health by environment and totals"
+      summary: "Floor DHCP use, open alerts by severity and by kind, server health by environment and totals"
       description: "Permission: inventory:view."
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /segments:

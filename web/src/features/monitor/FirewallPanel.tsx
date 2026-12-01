@@ -1,6 +1,6 @@
 import { formatCount } from '../../lib/format'
 import type { FirewallLive } from '../../lib/types'
-import { formatRate } from '../firewall/format'
+import { formatRate, share } from '../firewall/format'
 import { Traffic } from './MonitorPanels'
 import type { TrafficPoint } from './useMonitorData'
 
@@ -32,6 +32,27 @@ function Load({ label, pct }: { label: string; pct: number | null }) {
   )
 }
 
+/** How full each WAN line is now: download against its bandwidth (or port speed), busiest first. */
+function LineUse({ wans }: { wans: FirewallLive['interfaces'] }) {
+  const rows = wans.map((i) => ({ name: i.link?.name || i.alias || i.name, up: i.up, pct: share(i.rxBps, i.link?.downMbps ?? (i.speedMbps || null)) }))
+    .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))
+  if (rows.length === 0) return null
+  return (
+    <div className="border-t border-line px-1 pt-2">
+      <div className="mb-1 text-[11.5px] font-medium text-ink-2">Line use (download)</div>
+      <ul className="space-y-1.5">
+        {rows.map((r) => (
+          <li key={r.name} className="text-[12px]">
+            <div className="flex justify-between gap-2"><span className="truncate text-ink">{r.name}</span>
+              <span className="shrink-0 tabular-nums">{!r.up ? <span className="font-semibold text-danger">Down</span> : r.pct == null ? <span className="text-ink-3">no bandwidth set</span> : <span className="text-ink-2">{r.pct.toFixed(0)}%</span>}</span></div>
+            <div className="h-1.5 rounded-full bg-track">{r.pct != null && r.up && <div className="h-1.5 rounded-full" style={{ width: `${Math.max(r.pct, 2)}%`, backgroundColor: r.pct >= 85 ? 'var(--danger)' : r.pct >= 70 ? 'var(--meter-warning)' : 'var(--chart-down)' }} />}</div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** The firewall in brief: who is on VPN, what is up, traffic now and load. Counts only, no names: it is on a wall. */
 export function FirewallSummary({ fw }: { fw: FirewallLive }) {
   const wans = fw.interfaces.filter((i) => i.role === 'wan' || i.link)
@@ -53,6 +74,7 @@ export function FirewallSummary({ fw }: { fw: FirewallLive }) {
         <Load label="Memory" pct={fw.memory} />
       </div>
       {fw.sessions != null && <div className="px-1 text-[11.5px] text-ink-3"><span className="font-medium text-ink-2 tabular-nums">{formatCount(fw.sessions)}</span> sessions open</div>}
+      <LineUse wans={wans} />
     </div>
   )
 }
