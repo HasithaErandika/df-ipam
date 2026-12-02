@@ -51,7 +51,7 @@ export function ApproveDeviceModal({ target, onClose }: { target: DecisionTarget
     setName(target.name || target.hostname || '')
     setOwner(target.owner ?? '')
     setDepartment(target.department ?? '')
-    setDeviceType(target.deviceType && target.deviceType !== 'other' ? target.deviceType : 'pc')
+    setDeviceType(target.deviceType && target.deviceType !== 'other' ? target.deviceType : 'laptop')
     setPlatform(knownPlatform(target.platform))
     setRegisterIp(false)
     setIpType(target.ipType ?? 'user_pc')

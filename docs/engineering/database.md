@@ -100,5 +100,9 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | 000030 | `notifications.email_next_at`: a failed email waits 1, 2, 4, then 8 minutes before the next try |
 | 000031 | `notifications.email_mode` (now, digest or none) and `severity`; a notice with no user is an email for the team mailbox, never shown in an inbox |
 | 000032 | Indexes on foreign keys that had none: `alerts` (device, address, segment), `ip_addresses.reservation_id`, `ip_requests` (segment, assigned address, environment), `segments.default_environment_id`, `reservations.owner_id` |
+| 000033 | Intune automation: the `intune.auto_approve`, `intune.sync_owners` and `intune.disable_leavers` switches (booleans), `sightings.intune_department`, `devices.intune_seen_at` (the last successful Intune read that listed the device), and the alert types `device_left_intune` and `noncompliant_device` |
+| 000034 | `segment_usage`: each segment's register entries, addresses answering and DHCP pool use per day at the day's peak, written after each scan and kept two years. RLS, policy and grants |
+| 000035 | `switches` read over SNMP (credentials sealed in `secret`, never returned), the `sightings.switch_*` columns for each MAC's switch port and VLAN, and the `snmp.enabled` and `snmp.interval_minutes` settings. RLS, policy and grants |
+| 000036 | `segments.on_link`: whether the scanner's server has an address on the segment's network, set at each scan |
 
 The seed (`make seed`, safe to repeat) loads the five environments and default settings.

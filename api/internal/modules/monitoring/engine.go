@@ -32,7 +32,8 @@ type candidate struct {
 
 // deviceAlerts are about a MAC, wherever it is: a device that DHCP moves to
 // another address keeps its one alert instead of raising a new one.
-var deviceAlerts = map[string]bool{"unknown_device": true, "rejected_device": true, "private_mac_device": true}
+var deviceAlerts = map[string]bool{"unknown_device": true, "rejected_device": true, "private_mac_device": true,
+	"device_left_intune": true, "noncompliant_device": true}
 
 func (c candidate) key() string {
 	if deviceAlerts[c.typeName] && c.mac != "" {
@@ -81,6 +82,11 @@ func lockEvaluation(ctx context.Context, tx pgx.Tx, wait string) error {
 func run(ctx context.Context, tx pgx.Tx) error {
 	if _, err := tx.Exec(ctx, pendingDevicesSQL); err != nil {
 		return err
+	}
+	for _, q := range []string{autoApproveSQL, syncOwnersSQL} {
+		if _, err := tx.Exec(ctx, q); err != nil {
+			return err
+		}
 	}
 	found, err := candidates(ctx, tx)
 	if err != nil {

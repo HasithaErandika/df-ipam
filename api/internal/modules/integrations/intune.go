@@ -1,9 +1,9 @@
 package integrations
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 
 	"dfipam/api/internal/audit"
 	"dfipam/api/internal/auth"
@@ -63,7 +63,11 @@ func (h *IntuneHandler) save(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	values := map[string]string{"intune.enabled": strconv.FormatBool(in.Enabled), "intune.interval_minutes": strconv.Itoa(in.IntervalMinutes)}
+	values := map[string]string{}
+	for k, field := range in.Keys() {
+		b, _ := json.Marshal(field)
+		values[k] = string(b)
+	}
 	err := db.InTx(c, h.conn, func(tx pgx.Tx) error {
 		for k, val := range values {
 			if _, err := tx.Exec(c, `INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3::uuid)

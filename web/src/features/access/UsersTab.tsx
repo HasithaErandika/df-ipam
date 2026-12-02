@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Badge, Button, Card, DataTable, Field, FilterBar, FilterSelect, FormError, Input, Modal, none, SearchInput, Select, Stack, Switch, useConfirmSave, type Column } from '../../components/ui'
+import { Badge, Button, Card, DataTable, Field, FilterBar, FilterSelect, FormError, Input, Modal, SearchInput, Select, Stack, Switch, useConfirmSave, type Column } from '../../components/ui'
 import { put } from '../../lib/api'
 import { listChanges } from '../../lib/changes'
 import { formatAgo, formatDateTime } from '../../lib/format'
 import { useFilters, usePagedList } from '../../lib/listing'
 import { useInvalidate, useRoles } from '../../lib/queries'
 import { useMe } from '../../lib/session'
+import { AddUser } from './AddUser'
 import type { User } from '../../lib/types'
 
 function EditUser({ user, onClose }: { user: User | null; onClose: () => void }) {
@@ -51,16 +52,18 @@ export function UsersTab() {
   const f = useFilters(['role', 'active', 'q'] as const)
   const { query, rows, meta, paging } = usePagedList<User>('/users', f.values)
   const [editing, setEditing] = useState<User | null>(null)
+  const [adding, setAdding] = useState(false)
   const full = (key: string | null) => roles.data?.find((r) => r.key === key)?.fullAccess
   const columns: Column<User>[] = [
     { key: 'who', header: 'Person', cell: (u) => <Stack main={u.displayName || u.email} sub={u.displayName ? u.email : undefined} /> },
     { key: 'role', header: 'Role', cell: (u) => (u.role ? <Badge tone={full(u.role) ? 'accent' : 'neutral'}>{u.roleName ?? u.role}</Badge> : <Badge tone="warn">Waiting for a role</Badge>) },
     { key: 'active', header: 'Access', cell: (u) => (u.isActive ? <Badge tone="ok">Active</Badge> : <Badge tone="danger">Deactivated</Badge>) },
-    { key: 'login', header: 'Last sign-in', hideBelow: 'md', cell: (u) => (u.lastLoginAt ? <span title={formatDateTime(u.lastLoginAt)}>{formatAgo(u.lastLoginAt)}</span> : none) },
+    { key: 'login', header: 'Last sign-in', hideBelow: 'md', cell: (u) => (u.lastLoginAt ? <span title={formatDateTime(u.lastLoginAt)}>{formatAgo(u.lastLoginAt)}</span> : <span className="text-ink-3">Not signed in yet</span>) },
     { key: 'act', header: '', className: 'text-right', cell: (u) => <Button onClick={() => setEditing(u)}>Edit</Button> },
   ]
   return (
-    <Card title="Users" subtitle="People appear here after they first sign in. Give each a role; a role decides what they see and can do.">
+    <Card title="Users" subtitle="People appear here after they first sign in, or when you add them. A role decides what they see and can do."
+      action={<Button variant="primary" onClick={() => setAdding(true)}>Add person</Button>}>
       <FilterBar active={f.active} onClear={f.clear}>
         <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Search name or email" />
         <FilterSelect label="Role" value={f.values.role} onChange={(v) => f.set('role', v)} anyLabel="Any role"
@@ -68,8 +71,9 @@ export function UsersTab() {
         <FilterSelect label="Access" value={f.values.active} onChange={(v) => f.set('active', v)} anyLabel="Active and deactivated" options={[{ value: 'true', text: 'Active' }, { value: 'false', text: 'Deactivated' }]} />
       </FilterBar>
       <DataTable columns={columns} rows={rows} query={query} rowKey={(u) => u.id} meta={meta} paging={paging} filtered={f}
-        empty={{ title: 'No users yet', body: 'People appear here after they first sign in.' }} />
+        empty={{ title: 'No users yet', body: 'People appear here after they first sign in, or when you add them.' }} />
       <EditUser user={editing} onClose={() => setEditing(null)} />
+      <AddUser open={adding} onClose={() => setAdding(false)} />
     </Card>
   )
 }

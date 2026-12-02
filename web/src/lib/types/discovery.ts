@@ -51,6 +51,11 @@ export interface Finding {
   intuneModel: string
   intuneOs: string
   intuneCompliance: string
+  intuneDepartment: string
+  switchName: string | null
+  switchPort: string
+  switchVlan: number | null
+  switchSeenAt: string | null
   intuneEncrypted: boolean | null
   intuneLastSync: string | null
   /** From Microsoft Entra ID, matched by computer name: the device's registered owner, Entra name, join type ('AzureAd', 'ServerAd', 'Workplace') and last sign-in. */

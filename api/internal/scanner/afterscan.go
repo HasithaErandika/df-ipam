@@ -6,7 +6,8 @@ import (
 	"dfipam/api/internal/modules/monitoring"
 )
 
-// afterScan evaluates the alert rules once more and clears old evidence.
+// afterScan evaluates the alert rules once more, clears old evidence and
+// records the day's address use.
 func (s *Scanner) afterScan(ctx context.Context) []error {
 	var scanErrors []error
 	if err := monitoring.New(s.conn).Evaluate(ctx); err != nil {
@@ -21,6 +22,9 @@ func (s *Scanner) afterScan(ctx context.Context) []error {
 	if _, err := s.conn.Exec(ctx, `DELETE FROM alerts WHERE status = 'closed' AND closed_at < now() - interval '365 days'`); err != nil {
 		scanErrors = append(scanErrors, err)
 	}
+	if err := s.recordUsage(ctx); err != nil {
+		scanErrors = append(scanErrors, err)
+	}
 	return scanErrors
 }
 
@@ -28,9 +32,24 @@ func (s *Scanner) afterScan(ctx context.Context) []error {
 // finished. The alert rules keep a failed segment's alerts open; the schedule
 // counts the next sweep from last_swept_at. A failed sweep isn't counted, so it
 // is tried again at the next check.
+//
+// It also records whether this server has an address on the segment's
+// network (on_link): there the scanner reads MACs from its own ARP table.
 func (s *Scanner) markScanned(ctx context.Context, segmentID string, failed bool) error {
 	_, err := s.conn.Exec(ctx, `UPDATE segments SET scan_failed_at = CASE WHEN $2 THEN COALESCE(scan_failed_at, now()) END,
-		last_swept_at = CASE WHEN $2 THEN last_swept_at ELSE now() END
-		WHERE id = $1::uuid`, segmentID, failed)
+		last_swept_at = CASE WHEN $2 THEN last_swept_at ELSE now() END,
+		on_link = EXISTS (SELECT 1 FROM unnest($3::inet[]) AS own(ip) WHERE own.ip <<= network)
+		WHERE id = $1::uuid`, segmentID, failed, ownAddresses())
 	return err
+}
+
+// ownAddresses lists this machine's IPv4 addresses on network cards with a
+// MAC (not loopback or tunnels).
+func ownAddresses() []string {
+	own := ownMACs()
+	out := make([]string, 0, len(own))
+	for ip := range own {
+		out = append(out, ip)
+	}
+	return out
 }

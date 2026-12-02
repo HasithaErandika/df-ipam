@@ -2,6 +2,30 @@
 
 What changed, day by day, on branch `lite`. Newest first. The specification is in [product/](product/overview.md); what is and isn't built is in [status.md](status.md).
 
+## 2026-12-02
+
+**Microsoft Intune and Entra ID do more** ([discovery.md](product/discovery.md#microsoft-intune-optional-read-only)). Three new switches in System › Microsoft Intune, each off by default and each change audited as the system:
+- **Approve Intune devices automatically.** Each alert rules run approves pending devices Intune lists with a primary user (matched by MAC or a unique computer name; compliance isn't required). Fills only blank fields: name, owner (primary user), department (their Entra ID department, when Departments has it), platform and type (Laptop, or Phone for iOS and Android). Rejected devices stay rejected; no address is registered.
+- **Keep owners and departments in step.** An approved device whose Intune primary user changes takes the new owner, and their department.
+- **Deactivate people disabled in Entra ID.** After each read, people whose Microsoft account is disabled lose access and are signed out.
+- Each read now also lists Entra ID's people (`User.Read.All`) for departments and disabled accounts; System › Microsoft Intune shows their count, errors and how many were deactivated. The finding details show the user's department.
+
+**Two new alerts** ([alerts.md](product/alerts.md#rules)): **Device left Intune** (an approved device missed the latest successful Intune read but is still on the network) and **Not compliant in Intune** (non-compliant or unencrypted). Both Medium, one per MAC.
+
+**Add person** in Users and roles: a work email and a role before someone's first sign-in; their first Microsoft sign-in takes the account over, as with `make admin`. Nobody can give a role holding more than their own. New endpoint `POST /users`.
+
+**Weekly summary email** ([alerts.md](product/alerts.md#email)), Monday at the daily summary's hour, to the team mailbox and everyone whose role can export reports (switch it off in Alerts › Email preferences): new devices, auto-approved and decided by people, still pending, people deactivated, alerts raised by kind, the ten fullest DHCP pools against the week before, and link contracts ending within 60 days for commercial viewers.
+
+**Address use over time.** After each scan the day's peak per segment (register entries, addresses answering, DHCP pool use) is kept for two years (migration 000034, table `segment_usage`). Each segment page has an **Address use over time** chart (30 days, 90 days, a year; days at 90% of the pool in red, details on hover), there is an **Address use over time** report, and the weekly summary lists the fullest pools. New endpoint `GET /segments/{id}/usage`.
+
+**Switches over SNMP** ([discovery.md](product/discovery.md#switches-over-snmp-optional-read-only)). New **System › Switches**: add switches with SNMPv3 or v2c read-only credentials (sealed with `SECRET_ENCRYPTION_KEY`, never returned), Test, Read now and a schedule (off by default, every 15 minutes). Reads the bridge MAC tables, port names, ARP tables and LLDP neighbours with GET and GETBULK only. Each device is placed on its edge port, leaving out uplinks; the switch, port and VLAN show in Discovery's device details, and layer 3 switches' ARP tables add evidence. Migration 000035 (table `switches`, `sightings.switch_*`). Library `github.com/gosnmp/gosnmp` v1.47.0. Not yet tried against the real switches.
+
+**MAC addresses from a trunk port.** The scanner records at each scan whether the server has an address on each segment (migration 000036, `segments.on_link`), and each segment page says whether MACs are read directly. [setup.md](operations/setup.md#mac-addresses-from-a-trunk-port) shows the netplan VLAN setup for a trunk port.
+
+**Laptop is the default device type.** The approve dialog, Add device, Discovery's suggestion for Windows devices and Firewall › Import › Devices suggest Laptop instead of PC.
+
+Tests: database tests for the Intune automation, the new alerts, Add person, leavers, switch credentials and SNMP saving (`make test-db` now runs the SNMP package too); unit tests for reading Entra ID people, the weekly summary and placing MACs on switch ports. 23 tables now (18 core).
+
 ## 2026-12-01
 
 **DF-Atlas 1.0.2** (`web/package.json`, `api/openapi.yaml`, the server's start-up log): the security fixes, Firewall › Live and the Monitor's firewall summary below.

@@ -14,7 +14,8 @@ import (
 const findingFrom = ` FROM sightings v
 	LEFT JOIN segments s ON s.id = v.segment_id
 	LEFT JOIN ip_addresses i ON i.ip = v.ip
-	LEFT JOIN devices d ON d.mac = v.mac`
+	LEFT JOIN devices d ON d.mac = v.mac
+	LEFT JOIN switches sw ON sw.id = v.switch_id`
 
 const findingColumns = `SELECT v.id::text AS id, host(v.ip) AS ip, v.mac::text AS mac, v.hostname, v.vendor, v.last_seen > now() - ` + recent + ` AS online, v.source, v.is_static, v.is_private_mac,
 	COALESCE(v.is_gateway OR v.ip = s.gateway, v.is_gateway) AS is_gateway,
@@ -26,7 +27,8 @@ const findingColumns = `SELECT v.id::text AS id, host(v.ip) AS ip, v.mac::text A
 	COALESCE(` + known + `, false) AS known,
 	COALESCE(NULLIF(i.platform, ''), d.platform, '') AS platform,
 	v.intune_user, v.intune_user_name, v.intune_device, v.intune_seen_at, v.intune_serial, v.intune_maker, v.intune_model, v.intune_os,
-	v.intune_compliance, v.intune_encrypted, v.intune_last_sync,
+	v.intune_compliance, v.intune_encrypted, v.intune_last_sync, v.intune_department,
+	sw.name AS switch_name, v.switch_port, v.switch_vlan, v.switch_seen_at,
 	v.entra_user, v.entra_user_name, v.entra_device, v.entra_join, v.entra_last_sign_in, v.entra_seen_at, v.workgroup, v.windows_domain, v.windows_fqdn, v.os_version,
 	v.vpn_user, v.vpn_kind, v.vpn_tunnel, v.vpn_remote`
 

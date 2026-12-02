@@ -14,7 +14,7 @@ export function findingUser(r: Finding): string {
 /** The device type the evidence suggests, from the device icon's code. */
 const typeFromIcon: Record<string, string> = {
   camera: 'cctv', printer: 'printer', accesspoint: 'access_point', router: 'network', network: 'network', huawei: 'network',
-  cisco: 'network', ubiquiti: 'network', mikrotik: 'network', fortinet: 'network', windows: 'pc', macos: 'laptop',
+  cisco: 'network', ubiquiti: 'network', mikrotik: 'network', fortinet: 'network', windows: 'laptop', macos: 'laptop',
   windows_server: 'server', ios: 'phone', android: 'phone',
 }
 

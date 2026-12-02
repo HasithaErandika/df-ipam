@@ -158,8 +158,9 @@ func guessType(kind, os string) string {
 			return t.kind
 		}
 	}
+	// Staff computers are mostly laptops: a desktop is changed by hand.
 	if guessPlatform(os) != "" {
-		return "pc"
+		return "laptop"
 	}
 	return "other"
 }

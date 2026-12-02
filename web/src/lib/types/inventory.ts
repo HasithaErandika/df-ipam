@@ -31,6 +31,8 @@ export interface Segment {
   openAlerts: number
   lastSeen: string | null
   detectedGateway: string | null
+  /** Whether the scanner's server has an address on this network; null until scanned. */
+  onLink: boolean | null
   usableSize: number
   updatedAt: string
 }

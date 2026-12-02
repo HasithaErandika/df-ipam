@@ -33,6 +33,7 @@ export function ManagementSection({ r }: { r: Finding }) {
               ['Intune name', r.intuneDevice || null],
               ['Maker and model', [r.intuneMaker, r.intuneModel].filter(Boolean).join(' ') || null],
               ['Serial number', r.intuneSerial ? <span className="font-mono">{r.intuneSerial}</span> : null],
+              ['Department', r.intuneDepartment ? <span title="The user's department in Entra ID">{r.intuneDepartment}</span> : null],
               ['Operating system', r.intuneOs || null],
               ['Compliance', comply ? <StateBadge tone={comply === 'compliant' ? 'ok' : comply === 'noncompliant' ? 'danger' : 'neutral'}>{compliance[comply] ?? comply}</StateBadge> : null],
               ['Disk encryption', r.intuneEncrypted == null ? null : <StateBadge tone={r.intuneEncrypted ? 'ok' : 'warn'}>{r.intuneEncrypted ? 'Encrypted' : 'Not encrypted'}</StateBadge>],

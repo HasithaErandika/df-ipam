@@ -52,6 +52,12 @@ type findingDTO struct {
 	IntuneCompliance string     `db:"intune_compliance" json:"intuneCompliance"`
 	IntuneEncrypted  *bool      `db:"intune_encrypted" json:"intuneEncrypted"`
 	IntuneLastSync   *time.Time `db:"intune_last_sync" json:"intuneLastSync"`
+	IntuneDepartment string     `db:"intune_department" json:"intuneDepartment"`
+	// Where a switch read over SNMP last found the MAC.
+	SwitchName   *string    `db:"switch_name" json:"switchName"`
+	SwitchPort   string     `db:"switch_port" json:"switchPort"`
+	SwitchVLAN   *int       `db:"switch_vlan" json:"switchVlan"`
+	SwitchSeenAt *time.Time `db:"switch_seen_at" json:"switchSeenAt"`
 	// From Microsoft Entra ID, matched by computer name: the device's registered
 	// owner, its Entra name, join type and last sign-in.
 	EntraUser       string     `db:"entra_user" json:"entraUser"`

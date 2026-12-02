@@ -76,6 +76,8 @@ export function NetworkFacts({ segment: s, info }: { segment: Segment; info: Net
           <Tile label="Gateway" value={gateway ? <span className="font-mono">{gateway}</span> : 'Not set'} sub={!s.gateway && s.detectedGateway ? 'Detected, not saved' : s.gateway ? 'Saved on the segment' : undefined} />
           <Tile label="Broadcast" value={<span className="font-mono">{info.broadcast ?? '—'}</span>} />
           <Tile label="VLAN" value={s.vlan ?? '—'} sub={s.floor !== null ? `Floor ${s.floor}` : undefined} />
+          {s.kind !== 'vpn' && s.kind !== 'cloud' && <Tile label="MAC addresses" value={s.onLink == null ? 'Not scanned yet' : s.onLink ? 'Read directly' : 'Not directly'}
+            sub={s.onLink == null ? undefined : s.onLink ? 'The server is on this network' : 'Only from the FortiGate or switches'} />}
         </div>
       </div>
     </Card>

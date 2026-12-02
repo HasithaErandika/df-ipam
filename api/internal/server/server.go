@@ -9,6 +9,7 @@ import (
 	"dfipam/api/internal/auth"
 	"dfipam/api/internal/integrations/fortigate"
 	"dfipam/api/internal/integrations/intune"
+	"dfipam/api/internal/integrations/snmp"
 	"dfipam/api/internal/modules/account"
 	"dfipam/api/internal/modules/admin"
 	"dfipam/api/internal/modules/alerts"
@@ -65,6 +66,8 @@ type Deps struct {
 	FortiGate *fortigate.Syncer
 	// Intune names each device's user when an Admin switches it on. Nil in tests.
 	Intune *intune.Syncer
+	// Switches reads switches over SNMP when an Admin adds them. Nil in tests.
+	Switches *snmp.Syncer
 	// LinkFirewall replaces FortiGate for Network Links, in tests.
 	LinkFirewall links.Firewall
 	// LinkFiles keeps network link attachments. Nil answers their routes with 503.
@@ -132,6 +135,7 @@ func New(d Deps) (*gin.Engine, *auth.Guard) {
 	reports.New(d.Conn).Register(guard)
 	integrations.New(d.Conn, d.FortiGate).Register(guard)
 	integrations.NewIntune(d.Conn, d.Intune).Register(guard)
+	integrations.NewSwitches(d.Conn, d.Switches).Register(guard)
 	var firewall links.Firewall
 	if d.FortiGate != nil { // a nil *Syncer must not become a non-nil interface
 		firewall = d.FortiGate

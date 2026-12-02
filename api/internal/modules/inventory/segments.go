@@ -39,6 +39,7 @@ type segmentDTO struct {
 	LastSeen        *time.Time `db:"last_seen" json:"lastSeen"`
 	DetectedGateway *string    `db:"detected_gateway" json:"detectedGateway"`
 	UsableSize      int64      `db:"-" json:"usableSize"`
+	OnLink          *bool      `db:"on_link" json:"onLink"`
 	UpdatedAt       time.Time  `db:"updated_at" json:"updatedAt"`
 }
 
@@ -50,7 +51,7 @@ const segmentSelect = `SELECT s.id::text AS id, s.name, s.kind, s.floor, s.vlan,
 	COALESCE(seen.unknown_devices, 0) AS unknown_devices, COALESCE(al.n, 0) AS open_alerts,
 	(SELECT max(v.last_seen) FROM sightings v WHERE v.segment_id = s.id) AS last_seen,
 	(SELECT host(v.ip) FROM sightings v WHERE v.segment_id = s.id AND v.is_gateway ORDER BY v.last_seen DESC LIMIT 1) AS detected_gateway,
-	s.updated_at
+	s.updated_at, s.on_link
 	FROM segments s LEFT JOIN environments e ON e.id = s.default_environment_id
 	LEFT JOIN (SELECT segment_id, count(*) AS n FROM ip_addresses GROUP BY segment_id) reg ON reg.segment_id = s.id
 	LEFT JOIN (SELECT segment_id, count(*) AS n FROM alerts WHERE status <> 'closed' GROUP BY segment_id) al ON al.segment_id = s.id

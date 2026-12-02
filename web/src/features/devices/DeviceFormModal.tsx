@@ -33,7 +33,7 @@ export function DeviceFormModal({ open, device, onClose }: { open: boolean; devi
   const { register, handleSubmit, reset, setError, watch, setValue, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) })
   useEffect(() => {
     if (open) {
-      reset({ mac: device?.mac ?? '', name: device?.name ?? '', deviceType: device?.deviceType ?? 'pc', platform: device?.platform ?? '', owner: device?.owner ?? '', department: device?.department ?? '', notes: device?.notes ?? '' })
+      reset({ mac: device?.mac ?? '', name: device?.name ?? '', deviceType: device?.deviceType ?? 'laptop', platform: device?.platform ?? '', owner: device?.owner ?? '', department: device?.department ?? '', notes: device?.notes ?? '' })
       setFormError(null)
     }
   }, [open, device, reset])

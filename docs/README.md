@@ -52,7 +52,7 @@ The specification. What is described here is built.
 ## Rules that always hold
 
 1. **Read-only towards the network.** Nothing in DF-Atlas changes DHCP, DNS, firewalls or devices. The FortiGate is only read.
-2. **Evidence stays apart from the register.** Discovery writes sightings and raises alerts; it never changes the register, ownership or a device's decision. People decide.
+2. **Evidence stays apart from the register.** Discovery writes sightings and raises alerts; it never changes the register, ownership or a device's decision. People decide. The one exception is the Intune switches in System › Microsoft Intune (approve Intune devices, keep owners in step, deactivate leavers): each is off until an Admin turns it on, which is that decision, and every change it makes is audited as the system.
 3. **Nothing is released or assigned automatically.** A silent address isn't freed, and an expired reservation isn't released.
 4. **Every change is audited** in the same transaction as the change.
 5. **All data goes through the Go API.** Every table has row level security, and the browser never queries tables.

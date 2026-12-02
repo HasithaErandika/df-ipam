@@ -69,6 +69,20 @@ The map reads `sightings` with the register, devices and alerts beside them in t
 
 A MAC is only visible from the devices' own network. NetBIOS gives MACs for many Windows PCs across routers; for everything else the scanner must share the network. `HOST_NETWORK=true` in `api/.env` runs the backend on the host's network (Linux), so it reads the host's ARP table. The API then listens only on loopback and the Docker gateway. See [setup.md](../operations/setup.md#mac-addresses-and-host-networking).
 
+**From a trunk port.** Give the server a trunk port carrying the floor VLANs and an address on each (Ubuntu netplan `vlans:`, see [setup.md](../operations/setup.md#mac-addresses-from-a-trunk-port)), with `HOST_NETWORK=true`. The ping sweep then fills the server's own ARP table for every address that answers ARP, which every device on the VLAN does even when its firewall drops ping and every port. Each segment's page says whether the server is on that network (**MAC addresses: Read directly**) or not (**Not directly**: MACs come only from the FortiGate or switches), checked at every scan.
+
+## Switches over SNMP (optional, read-only)
+
+**System › Switches** lists switches to read over SNMP: SNMPv3 (SHA, SHA256 or SHA512 with AES or AES256; preferred) or SNMPv2c with a read-only community. Credentials are encrypted with `SECRET_ENCRYPTION_KEY`, never returned, and kept when an edit leaves them blank. Only GET and GETBULK requests are sent; nothing on a switch changes.
+
+- **Switch port per device.** The bridge MAC table (Q-BRIDGE with VLANs, or BRIDGE-MIB) with port names says where each MAC was learned. Every switch on the path learns a MAC, so each MAC is placed on the port with the fewest MACs, leaving out uplinks (a port with an LLDP neighbour and more than 8 MACs). A MAC seen only on ports carrying more than 32 MACs isn't placed. The switch, port and VLAN show in the device's details in Discovery. A place stays while its switch fails to answer, and goes when the switch no longer has the MAC.
+- **ARP tables** of layer 3 switches add evidence like the FortiGate's, for addresses inside a known segment: MACs across routed networks.
+- **LLDP neighbours** are listed under each switch.
+- Cisco switches without Q-BRIDGE keep one MAC table per VLAN; with a plain community only the default VLAN is read.
+- **Test** asks the switch its name. **Read now** reads every enabled switch, four at a time; one that doesn't answer doesn't stop the others and shows its error.
+
+Off by default, read every 15 minutes when on (5 to 1440). "Read now" works before the schedule is on.
+
 ## FortiGate (optional, read-only)
 
 **System > FortiGate** stores the address (`https://` only), VDOM, TLS verification, read interval and a REST API token, encrypted with `SECRET_ENCRYPTION_KEY` and never returned or logged. DF-Atlas sends only GET requests, reading:
@@ -86,6 +100,11 @@ Off by default. "Test connection" and "Read now" work before the schedule is on.
 - Macs and Linux PCs enrolled in Intune match too. A Mac called "Nimal's MacBook Pro" in Intune announces itself as `Nimals-MacBook-Pro.local`, so names are compared with apostrophes removed and spaces and punctuation as hyphens. Macs often use a private Wi-Fi address, so the name is usually what matches them.
 - Each Intune device (its **primary user**'s sign-in email and display name, and its serial number, maker, model, OS and version, compliance state, disk encryption and last check-in) is matched to sightings by its Wi-Fi or Ethernet MAC, or by computer name when only one Intune device has that name. A MAC match wins over a name match.
 - The user is evidence, shown in the Discovery row, the finding details and the search. It never sets a register entry's or device's owner.
+- **Department.** Each read also lists Entra ID's people (`User.Read.All`): the primary user's department is shown in the details, and used below when Departments has one by that name (any case).
+- **Automatic approval (optional, off by default).** With **Approve Intune devices automatically** on, a pending device that Intune lists with a primary user (matched by MAC or a unique computer name, compliant or not) is approved by the next alert rules run, within minutes. Only blank fields are filled: the name from the Intune device name, the owner from its primary user, the department from their Entra ID department, the platform from its OS, and the type, **Laptop** (Phone for iOS and Android). Rejected and already approved devices aren't touched, and it never registers an address. Each approval is in the audit log as the system, with the reason. - **Keep owners and departments in step (optional, off by default).** An approved device whose Intune primary user changes (a laptop given to someone else) takes the new person as owner, and their Entra ID department when Departments has it. An owner recorded as the person's email or display name counts as the same person. Each change is audited as the system.
+- **Deactivate people disabled in Entra ID (optional, off by default).** After each read, DF-Atlas people whose Microsoft account is disabled are deactivated and signed out, audited as the system. An Admin turns them back on in Users and roles. `make admin` also reactivates.
+- These three switches are the only places Intune or Entra ID change DF-Atlas, because an Admin chose it.
+- **Alerts.** An approved device that left Intune but is still on the network raises **Device left Intune**; a device Intune calls non-compliant or unencrypted raises **Not compliant in Intune** ([alerts.md](alerts.md#rules)). Each successful read stamps the devices it listed, so a device that misses the latest read has left.
 - A device that leaves Intune loses these details on the next successful read. Shared devices with no primary user keep their details and show no user.
 - A device that isn't in Intune, such as a personal phone or laptop, shows no user. It is still found by the scan and flagged as an unknown device. A network scan can't read who is signed in to a device that DF-Atlas doesn't manage.
 

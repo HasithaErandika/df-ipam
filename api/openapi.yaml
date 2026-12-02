@@ -87,6 +87,12 @@ paths:
       description: "Permission: network:manage."
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /segments/{id}/usage:
+    get:
+      summary: "The segment's address use per day, oldest first, at each day's peak: register entries, addresses answering, DHCP pool size and pool addresses answering. ?days= from 7 to 730 (default 90)"
+      description: "Permission: inventory:view."
+      parameters: [{ $ref: '#/components/parameters/id' }, { name: days, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /segments/{id}/map:
     get:
       summary: "Every usable address of a segment by state (assigned, reserved, held, DHCP, seen, available), as counts and runs. Mapped for /20 and smaller"
@@ -373,6 +379,10 @@ paths:
       description: "Permission: users:manage."
       parameters: [{ name: role, in: query, schema: { type: string } }, { name: active, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/pageSize' }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+    post:
+      summary: "Add a person before their first sign-in, with a role (email, displayName, role). Their first Microsoft sign-in takes the account over. Never a role holding more than your own"
+      description: "Permission: users:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /users/{id}:
     put:
       summary: "Set a person's role, name and access. Not your own; never the last Admin"
@@ -466,13 +476,49 @@ paths:
       description: "Permission: system:manage."
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
     put:
-      summary: "Switch the scheduled Intune read on or off and set its interval (15 to 1440 minutes)"
+      summary: "Switch the scheduled Intune read on or off and set its interval (15 to 1440 minutes), and the switches autoApprove, syncOwners and disableLeavers"
       description: "Permission: system:manage."
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /integrations/intune/sync:
     post:
-      summary: "Read Intune's managed devices now and name each discovered device's primary user. Spaced a minute apart"
+      summary: "Read Entra ID's people, Intune's managed devices and Entra ID's devices now, and name each discovered device's primary user. Spaced a minute apart"
       description: "Permission: system:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /integrations/snmp:
+    get:
+      summary: "Switches read over SNMP (without their credentials), the schedule, and how the last read went"
+      description: "Permission: system:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+    put:
+      summary: "Switch the scheduled switch read on or off and set its interval (5 to 1440 minutes)"
+      description: "Permission: system:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /integrations/snmp/sync:
+    post:
+      summary: "Read every enabled switch now: ARP tables as evidence, MAC tables for each device's switch port, LLDP neighbours. GET and GETBULK only. Spaced a minute apart"
+      description: "Permission: system:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /integrations/switches:
+    post:
+      summary: "Add a switch: name, address, port, SNMP version 2c (community) or 3 (username, SHA/SHA256/SHA512, AES/AES256, passphrases). Credentials are stored encrypted and never returned"
+      description: "Permission: system:manage."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /integrations/switches/{id}:
+    put:
+      summary: "Change a switch. Credentials left blank stay as stored"
+      description: "Permission: system:manage."
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+    delete:
+      summary: "Remove a switch. Devices it placed lose their switch port"
+      description: "Permission: system:manage."
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /integrations/switches/{id}/test:
+    post:
+      summary: "Ask the switch its name with the stored credentials"
+      description: "Permission: system:manage."
+      parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /network-links:
     get:

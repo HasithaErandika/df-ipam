@@ -23,6 +23,6 @@ describe('prefill from discovery', () => {
   })
 
   it('fills the approval with owner, platform and type', () => {
-    expect(approveTarget({ ...base, intuneUser: 'kamal@dialogfinance.lk' })).toMatchObject({ name: 'DF-LT-023', owner: 'kamal@dialogfinance.lk', platform: 'windows', deviceType: 'pc' })
+    expect(approveTarget({ ...base, intuneUser: 'kamal@dialogfinance.lk' })).toMatchObject({ name: 'DF-LT-023', owner: 'kamal@dialogfinance.lk', platform: 'windows', deviceType: 'laptop' })
   })
 })

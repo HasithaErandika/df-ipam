@@ -56,7 +56,8 @@ func (o *Outbox) Run(ctx context.Context) {
 	}
 }
 
-// Tick does one round: what is due now, due digests and the daily summary.
+// Tick does one round: what is due now, due digests, and the daily and weekly
+// summaries.
 func (o *Outbox) Tick(ctx context.Context) error {
 	cfg := loadConfig(ctx, o.conn)
 	// With email off, or nowhere to send it, a notice stays in the app only.
@@ -74,7 +75,10 @@ func (o *Outbox) Tick(ctx context.Context) error {
 	if err := o.sendDigests(ctx, cfg); err != nil {
 		return err
 	}
-	return o.dailySummary(ctx, cfg)
+	if err := o.dailySummary(ctx, cfg); err != nil {
+		return err
+	}
+	return o.weeklySummary(ctx, cfg)
 }
 
 // config is the email settings (Settings > Email).

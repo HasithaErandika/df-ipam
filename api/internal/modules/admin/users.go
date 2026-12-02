@@ -28,6 +28,7 @@ func New(conn db.Conn, smtpConfigured bool, domains []string) *Handler {
 
 func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/users", h.users, auth.UsersManage)
+	g.Handle(http.MethodPost, "/users", h.addUser, auth.UsersManage)
 	g.Handle(http.MethodPut, "/users/:id", h.updateUser, auth.UsersManage)
 	g.Handle(http.MethodGet, "/users/options", h.userOptions, auth.UsersManage, auth.SystemManage, auth.InventoryEdit)
 	g.Handle(http.MethodGet, "/roles", h.roles, auth.UsersManage)

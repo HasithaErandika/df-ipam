@@ -55,6 +55,32 @@ In Network setup: add the segments (by hand, or paste FortiGate `show system int
 
 The scanner sees MAC addresses only on networks the server itself is on. With `HOST_NETWORK=true` in `api/.env` (Linux only), `make` adds `docker-compose.hostnet.yml`: the backend shares the host's network and reads its ARP table. The API then listens on loopback and the Docker gateway only, never on the Wi-Fi or Ethernet address.
 
+### MAC addresses from a trunk port
+
+To read every MAC on every floor, even from devices whose firewall drops ping, ask the network team for a **trunk port** to the server carrying the floor VLANs (tagged), and a free static address on each VLAN, outside the DHCP pool. Then, on Ubuntu, add the VLANs to netplan, for example `/etc/netplan/60-vlans.yaml` for VLANs 20 and 30 on `eno2`:
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    eno2: {}
+  vlans:
+    vlan20:
+      id: 20
+      link: eno2
+      addresses: [10.20.0.5/24]   # no gateway: the default route stays on the management network
+    vlan30:
+      id: 30
+      link: eno2
+      addresses: [10.30.0.5/24]
+```
+
+Run `sudo netplan try`, then `sudo netplan apply`. Set `HOST_NETWORK=true` in `api/.env` and restart with `sudo make apache-up` (or `make docker-up`). After the next scan each segment's page shows **MAC addresses: Read directly**. Register each of the server's VLAN addresses (Reserved, "DF-Atlas scanner") so it isn't flagged as an unregistered static address. The server then sits on those VLANs: keep its firewall (`ufw`) closed to them except for what the scan needs (it only sends).
+
+### Switches over SNMP
+
+In **System › Switches**, add each core and floor switch with read-only SNMPv3 (preferred: SHA256 and AES) or a v2c read-only community, allowed only from the server's address. `SECRET_ENCRYPTION_KEY` must be set, as for the FortiGate token. **Test** each, **Read now**, then switch on the schedule. On a Cisco switch, for example: `snmp-server view DFATLAS iso included`, `snmp-server group DFATLAS v3 priv read DFATLAS access 99`, `snmp-server user dfatlas DFATLAS v3 auth sha <pass> priv aes 128 <pass>`, with access list 99 allowing only the server. Each device's switch port then shows in its details in Discovery.
+
 ### Daily commands
 
 | Command | What it does |

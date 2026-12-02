@@ -130,7 +130,9 @@ var catalogue = []Report{
 }
 
 // all is every report, the Network Links ones last.
-func all() []Report { return append(append([]Report{}, catalogue...), linkReports...) }
+func all() []Report {
+	return append(append(append([]Report{}, catalogue...), usageReports...), linkReports...)
+}
 
 func find(key string) (Report, bool) {
 	for _, r := range all() {

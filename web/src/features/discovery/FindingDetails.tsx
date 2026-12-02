@@ -95,6 +95,7 @@ export function FindingDetails({ row, canEdit, onClose, onRegister, onApprove, o
           <Details items={[
             ['MAC address', r.mac ? <span className="flex items-center gap-2 font-mono">{r.mac}{r.isPrivateMac && <PrivateMacBadge />}</span> : 'Not visible to the scanner'],
             ['Card maker', card ? <span title="From the MAC's first half. It names the card, not the device.">{card}</span> : r.isPrivateMac ? 'Hidden: the device uses a private (random) MAC' : null],
+            ['Switch port', r.switchName ? <span title={r.switchSeenAt ? `Read over SNMP ${formatAgo(r.switchSeenAt)}` : undefined}>{r.switchName} · <span className="font-mono">{r.switchPort}</span>{r.switchVlan != null ? ` · VLAN ${r.switchVlan}` : ''}</span> : null],
           ]} />
         </Section>
         <Section title="In DF-Atlas">

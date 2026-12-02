@@ -21,7 +21,7 @@ const (
 
 // Kinds a person can switch email on or off for. The daily summary is built
 // from what is open, not queued.
-var Kinds = []string{"alert", "request", "request_decision", "daily_summary"}
+var Kinds = []string{"alert", "request", "request_decision", "daily_summary", "weekly_summary"}
 
 // teamKinds go to the team mailbox instead of each person, when one is set.
 var teamKinds = []string{"alert", "request"}

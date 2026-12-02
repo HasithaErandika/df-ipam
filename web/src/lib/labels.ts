@@ -30,6 +30,7 @@ export const alertTypes: Record<string, string> = {
   unknown_device: 'Unknown device', unregistered_static: 'Unregistered static IP', register_misuse: 'Registered IP misused',
   unknown_server_ip: 'Unknown server IP', ip_conflict: 'IP conflict', server_down: 'Server down',
   server_mac_changed: 'Server MAC changed', rejected_device: 'Rejected device back', private_mac_device: 'Private-MAC device', server_slow: 'Slow server',
+  device_left_intune: 'Device left Intune', noncompliant_device: 'Not compliant in Intune',
 }
 
 export const alertStatuses: Record<string, string> = { open: 'Open', acknowledged: 'Acknowledged', closed: 'Closed' }
@@ -50,6 +51,7 @@ export const emailKinds: { kind: string; label: string; when: string; permission
   { kind: 'request', label: 'New IP requests', when: 'Gathered with alerts into the same periodic email.', permission: 'requests:approve' },
   { kind: 'request_decision', label: 'Decisions on my IP requests', when: 'At once, when an approver decides.', permission: 'ip:request' },
   { kind: 'daily_summary', label: 'Daily summary', when: 'Each morning, only when something needs you: open alerts, approvals, full networks, failing reads, contracts and your reservations.' },
+  { kind: 'weekly_summary', label: 'Weekly summary', when: 'Monday morning: new and auto-approved devices, devices still pending, alerts raised, how full the DHCP pools got and, if you see link costs, contracts ending soon.', permission: 'reports:export' },
 ]
 
 export const severityTone: Record<string, Tone> = { critical: 'danger', high: 'warn', medium: 'accent', low: 'neutral' }

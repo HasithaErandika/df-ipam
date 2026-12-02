@@ -44,6 +44,17 @@ WITH recent AS (
         CASE WHEN r.device_status = 'rejected' THEN 'Rejected device ' ELSE 'Unapproved device with a private MAC ' END || r.mac || ' is active at ' || host(r.ip) || ' on ' || r.segment_name
  FROM recent r WHERE r.alert_private_macs AND r.is_private_mac AND NOT r.is_gateway AND r.device_status IS DISTINCT FROM 'approved'
  UNION ALL
+ SELECT 'device_left_intune', 'medium', r.segment_id, NULL::uuid, r.device_id, host(r.ip), r.mac::text,
+        'Approved device ' || COALESCE(NULLIF(dv.name, ''), r.mac::text) || ' is no longer in Intune but is active at ' || host(r.ip) || ' on ' || r.segment_name
+ FROM recent r JOIN devices dv ON dv.id = r.device_id
+ WHERE r.device_status = 'approved' AND dv.intune_seen_at < (SELECT max(intune_seen_at) FROM devices)
+ UNION ALL
+ SELECT 'noncompliant_device', 'medium', r.segment_id, NULL::uuid, r.device_id, host(r.ip), r.mac::text,
+        COALESCE(NULLIF(r.intune_device, ''), r.mac::text) || COALESCE(' (' || NULLIF(COALESCE(NULLIF(r.intune_user_name, ''), r.intune_user), '') || ')', '')
+        || CASE WHEN r.intune_compliance = 'noncompliant' THEN ' is not compliant in Intune' ELSE ' has no disk encryption, says Intune' END
+        || ' and is active at ' || host(r.ip) || ' on ' || r.segment_name
+ FROM recent r WHERE r.mac IS NOT NULL AND r.intune_seen_at IS NOT NULL AND (r.intune_compliance = 'noncompliant' OR r.intune_encrypted = false)
+ UNION ALL
  SELECT 'unregistered_static', 'medium', r.segment_id, NULL::uuid, NULL::uuid, host(r.ip), r.mac::text,
         'Static IP ' || host(r.ip) || ' is in use on ' || r.segment_name || ' but is not in the register'
  FROM recent r WHERE r.kind = 'dhcp' AND r.is_static AND r.register_id IS NULL AND NOT r.gateway_ip

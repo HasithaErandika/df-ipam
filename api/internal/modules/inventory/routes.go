@@ -28,6 +28,7 @@ func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodPost, "/segments/import", h.importSegments, auth.NetworkManage)
 	g.Handle(http.MethodGet, "/segments/:id/addresses", h.addresses, read)
 	g.Handle(http.MethodGet, "/segments/:id/map", h.addressMap, read)
+	g.Handle(http.MethodGet, "/segments/:id/usage", h.usage, read)
 
 	g.Handle(http.MethodGet, "/devices", h.devices, read)
 	g.Handle(http.MethodPost, "/devices", h.createDevice, edit)

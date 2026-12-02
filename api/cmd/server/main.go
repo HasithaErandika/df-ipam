@@ -15,6 +15,7 @@ import (
 	"dfipam/api/internal/auth"
 	"dfipam/api/internal/integrations/fortigate"
 	"dfipam/api/internal/integrations/intune"
+	"dfipam/api/internal/integrations/snmp"
 	"dfipam/api/internal/modules/links"
 	"dfipam/api/internal/modules/notifications"
 	"dfipam/api/internal/modules/signin"
@@ -88,6 +89,9 @@ func run() error {
 	// Intune is read with the same Entra app that signs people in.
 	directory := intune.NewSyncer(pool, intune.NewClient(cfg.EntraAuthority, cfg.EntraTenantID, cfg.EntraClientID, cfg.EntraClientSecret))
 	go directory.Run(ctx)
+	// Switches are read over SNMP, read-only, with credentials sealed by the same key.
+	switches := snmp.NewSyncer(pool, keys)
+	go switches.Run(ctx)
 	// Email: what is due now, digests and the daily summary (docs/product/alerts.md#email).
 	go notifications.NewOutbox(pool, mailer, cfg.AppBaseURL, readerHealth(firewall, directory)).Run(ctx)
 
@@ -103,7 +107,7 @@ func run() error {
 		slog.Warn("nobody can sign in: set ENTRA_TENANT_ID, ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET")
 	}
 	deps := server.Deps{Sessions: sessions, SignIn: signIn, Conn: pool, Ready: pool.Ping, Origins: cfg.AllowedOrigins,
-		TrustedProxies: cfg.TrustedProxies, SecureCookies: strings.HasPrefix(cfg.AppBaseURL, "https://"), MaxInFlight: cfg.MaxInFlight, Scanner: scan, FortiGate: firewall, Intune: directory, LinkFiles: linkFiles, SMTPConfigured: mailEnabled, EmailDomains: cfg.AllowedEmailDomains,
+		TrustedProxies: cfg.TrustedProxies, SecureCookies: strings.HasPrefix(cfg.AppBaseURL, "https://"), MaxInFlight: cfg.MaxInFlight, Scanner: scan, FortiGate: firewall, Intune: directory, Switches: switches, LinkFiles: linkFiles, SMTPConfigured: mailEnabled, EmailDomains: cfg.AllowedEmailDomains,
 		Mailer: mailer, AppBaseURL: cfg.AppBaseURL}
 	router, _ := server.New(deps)
 

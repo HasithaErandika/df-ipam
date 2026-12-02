@@ -2,7 +2,6 @@ package intune
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"sync"
@@ -18,35 +17,6 @@ var (
 	ErrTooSoon = errors.New("intune was read less than a minute ago")
 )
 
-// Config is what an Admin set in System > Microsoft Intune.
-type Config struct {
-	Enabled         bool `json:"enabled"`
-	IntervalMinutes int  `json:"intervalMinutes"`
-}
-
-// Load reads the settings, with defaults for those never saved.
-func Load(ctx context.Context, conn db.Conn) (Config, error) {
-	cfg := Config{IntervalMinutes: 60}
-	rows, err := conn.Query(ctx, `SELECT key, value FROM settings WHERE key IN ('intune.enabled', 'intune.interval_minutes')`)
-	if err != nil {
-		return cfg, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k string
-		var v json.RawMessage
-		if err := rows.Scan(&k, &v); err != nil {
-			return cfg, err
-		}
-		if k == "intune.enabled" {
-			_ = json.Unmarshal(v, &cfg.Enabled)
-		} else {
-			_ = json.Unmarshal(v, &cfg.IntervalMinutes)
-		}
-	}
-	return cfg, rows.Err()
-}
-
 // Status is how the last read went, kept in memory.
 type Status struct {
 	Running bool       `json:"running"`
@@ -60,6 +30,10 @@ type Status struct {
 	EntraError   string `json:"entraError"`
 	EntraDevices int    `json:"entraDevices"`
 	EntraMatched int64  `json:"entraMatched"`
+	// People are read from Entra ID for departments and disabled accounts.
+	UsersError  string `json:"usersError"`
+	Users       int    `json:"users"`
+	Deactivated int64  `json:"deactivated"`
 }
 
 // Syncer reads Intune on a schedule when it is enabled, and on request.
@@ -134,39 +108,70 @@ func (s *Syncer) Run(ctx context.Context) {
 	}
 }
 
-// Sync reads Intune and Entra ID once and records each device's user on its
-// sightings. Each source keeps its last good result when the other fails.
+// Sync reads Entra ID's people, Intune's devices and Entra ID's devices once,
+// records each device's user on its sightings and, when switched on,
+// deactivates people Entra ID disabled. Each source keeps its last good result
+// when another fails.
 func (s *Syncer) Sync(ctx context.Context) error {
 	now := time.Now()
 	s.mu.Lock()
 	s.status.Running, s.status.LastRun = true, &now
 	s.mu.Unlock()
+	people, usersErr := s.client.Users(ctx)
+	var dir *Directory
+	if usersErr == nil {
+		d := directory(people)
+		dir = &d
+	}
 	devs, err := s.client.Devices(ctx)
 	var matched int64
 	if err == nil {
-		matched, err = save(ctx, s.conn, devs)
+		matched, err = save(ctx, s.conn, devs, dir.departments())
 	}
 	ents, entraErr := s.client.EntraDevices(ctx)
 	var entraMatched int64
 	if entraErr == nil {
 		entraMatched, entraErr = saveEntra(ctx, s.conn, ents)
 	}
+	left, leaveErr := s.leavers(ctx, dir)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.status.Running = false
-	if err != nil {
-		s.status.Error = err.Error()
-	} else {
-		s.status.Error, s.status.Devices, s.status.Matched = "", len(devs), matched
-	}
-	if entraErr != nil {
-		s.status.EntraError = entraErr.Error()
-	} else {
-		s.status.EntraError, s.status.EntraDevices, s.status.EntraMatched = "", len(ents), entraMatched
-	}
-	if err == nil && entraErr == nil {
+	s.status.Error, s.status.Devices, s.status.Matched = errText(err), pick(err, len(devs), s.status.Devices), pick(err, matched, s.status.Matched)
+	s.status.EntraError, s.status.EntraDevices, s.status.EntraMatched = errText(entraErr), pick(entraErr, len(ents), s.status.EntraDevices), pick(entraErr, entraMatched, s.status.EntraMatched)
+	usersErr = errors.Join(usersErr, leaveErr)
+	s.status.UsersError, s.status.Users, s.status.Deactivated = errText(usersErr), pick(usersErr, len(people), s.status.Users), pick(usersErr, left, s.status.Deactivated)
+	if err == nil && entraErr == nil && usersErr == nil {
 		done := time.Now()
 		s.status.LastOK = &done
 	}
-	return errors.Join(err, entraErr)
+	return errors.Join(err, entraErr, usersErr)
+}
+
+// leavers deactivates people disabled in Entra ID, when an Admin switched it on.
+func (s *Syncer) leavers(ctx context.Context, dir *Directory) (int64, error) {
+	if dir == nil {
+		return 0, nil
+	}
+	cfg, err := Load(ctx, s.conn)
+	if err != nil || !cfg.DisableLeavers {
+		return 0, err
+	}
+	return Deactivate(ctx, s.conn, dir.Disabled)
+}
+
+// errText is the error's text, or "" when there is none.
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+// pick is the new value after a good read, and the old one after a failure.
+func pick[T any](err error, fresh, old T) T {
+	if err == nil {
+		return fresh
+	}
+	return old
 }
