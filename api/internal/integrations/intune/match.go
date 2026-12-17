@@ -2,6 +2,7 @@ package intune
 
 import (
 	"context"
+	"dfipam/api/internal/platform/text"
 	"encoding/hex"
 	"net"
 	"strings"
@@ -108,42 +109,41 @@ func columns(m map[string]Device, departments map[string]string) rows {
 	return r
 }
 
-const setDevice = `UPDATE sightings o SET intune_user = x.u, intune_user_name = x.n, intune_device = x.d, intune_seen_at = now(),
+const setDevice = `UPDATE sightings o SET intune_user = x.u, intune_user_name = x.n, intune_device = x.d, intune_seen_at = $13,
 	intune_serial = x.serial, intune_maker = x.maker, intune_model = x.model, intune_os = x.os, intune_compliance = x.comply,
 	intune_encrypted = x.enc, intune_last_sync = x.synced, intune_department = COALESCE(x.dep, o.intune_department)
 	FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::boolean[], $11::timestamptz[], $12::text[])
 	AS x(k, u, n, d, serial, maker, model, os, comply, enc, synced, dep) WHERE `
 
-func (r rows) args() []any {
-	return []any{r.keys, r.users, r.names, r.devices, r.serials, r.makers, r.models, r.systems, r.comply, r.encrypted, r.synced, r.departments}
+func (r rows) args(at time.Time) []any {
+	text.CleanAll(r.users, r.names, r.devices, r.serials, r.makers, r.models, r.systems, r.comply)
+	return []any{r.keys, r.users, r.names, r.devices, r.serials, r.makers, r.models, r.systems, r.comply, r.encrypted, r.synced, r.departments, at}
 }
 
 // save records each Intune device on its sightings, by computer name first and
-// then by MAC, which wins. Sightings no Intune device matched any more are
+// then by MAC, which wins. at is when Intune was read: it stamps the matches,
+// so applying the same read again after a scan (to sightings that are new
+// since) changes nothing else. Sightings no Intune device matched any more are
 // cleared, so details don't linger after a device leaves Intune, and each
 // known device Intune still lists is stamped with this read. It returns how
 // many sightings are now matched to an Intune device.
-func save(ctx context.Context, conn db.Conn, devs []Device, departments map[string]string) (int64, error) {
+func save(ctx context.Context, conn db.Conn, devs []Device, departments map[string]string, at time.Time) (int64, error) {
 	byMAC, byName := index(devs)
 	var matched int64
 	err := db.InTx(ctx, conn, func(tx pgx.Tx) error {
-		var start time.Time
-		if err := tx.QueryRow(ctx, `SELECT now()`).Scan(&start); err != nil {
+		if _, err := tx.Exec(ctx, setDevice+hostKey+` = x.k`, columns(byName, departments).args(at)...); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, setDevice+hostKey+` = x.k`, columns(byName, departments).args()...); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, setDevice+`o.mac = x.k::macaddr`, columns(byMAC, departments).args()...); err != nil {
+		if _, err := tx.Exec(ctx, setDevice+`o.mac = x.k::macaddr`, columns(byMAC, departments).args(at)...); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE sightings SET intune_user = '', intune_user_name = '', intune_device = '', intune_seen_at = NULL,
 			intune_serial = '', intune_maker = '', intune_model = '', intune_os = '', intune_compliance = '', intune_encrypted = NULL, intune_last_sync = NULL, intune_department = ''
-			WHERE intune_seen_at < $1`, start); err != nil {
+			WHERE intune_seen_at < $1`, at); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE devices d SET intune_seen_at = $1
-			WHERE EXISTS (SELECT 1 FROM sightings s WHERE s.mac = d.mac AND s.intune_seen_at >= $1)`, start); err != nil {
+			WHERE EXISTS (SELECT 1 FROM sightings s WHERE s.mac = d.mac AND s.intune_seen_at >= $1)`, at); err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `SELECT count(*) FROM sightings WHERE intune_seen_at IS NOT NULL`).Scan(&matched)

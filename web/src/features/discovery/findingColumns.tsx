@@ -48,11 +48,6 @@ export function attentionRow(r: Parameters<typeof needsRegister>[0] & { mac: str
 /** First discovered within the last hour: a device that just joined. */
 export const isNew = (firstSeen: string | null) => Boolean(firstSeen) && Date.now() - new Date(firstSeen!).getTime() < 3_600_000
 
-/** A DHCP pool address: not registered, and not meant to be. */
-export function DhcpNotRegistered() {
-  return <StateBadge tone="neutral" title="DHCP addresses change, so they are not registered. Approve the device instead.">DHCP: not registered</StateBadge>
-}
-
 /** Registered and approved, here or at its own address on another network: nothing to act on. */
 export const isKnown = (r: Finding) => r.known
 
@@ -66,7 +61,7 @@ export function RegisterCell({ r }: { r: Finding }) {
       sub={<span>at <span className="font-mono">{r.homeIp}</span> · {r.homeSegment}</span>} />
   }
   if (!r.registerId && isVpnClient(r)) return <StateBadge tone="neutral" title="VPN addresses change with each session, so they are not registered.">VPN: not registered</StateBadge>
-  if (!r.registerId && isDhcpClient(r)) return <DhcpNotRegistered />
+  if (!r.registerId && isDhcpClient(r)) return none // DHCP addresses change: the device is approved, not registered
   return <Stack main={<RegisterBadge status={r.registerStatus} attention={needsRegister(r)} />} sub={r.assignedName ?? undefined} />
 }
 

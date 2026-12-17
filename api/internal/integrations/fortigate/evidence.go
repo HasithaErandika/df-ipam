@@ -2,6 +2,7 @@ package fortigate
 
 import (
 	"context"
+	"dfipam/api/internal/platform/text"
 	"net"
 	"strings"
 
@@ -87,6 +88,7 @@ func savePresent(ctx context.Context, conn db.Conn, entries []Entry) error {
 		hw, _ := net.ParseMAC(e.MAC)
 		private[i] = len(hw) > 0 && hw[0]&0x02 != 0
 	}
+	text.CleanAll(names, vendors, users, tunnels, remotes)
 	// A VPN row's user, kind, tunnel and origin are replaced, not kept: the
 	// address may now belong to another person's session.
 	_, err := conn.Exec(ctx, `INSERT INTO sightings (segment_id, ip, mac, hostname, vendor, source, is_static, is_private_mac, first_seen, last_seen,
@@ -122,6 +124,7 @@ func saveDetails(ctx context.Context, conn db.Conn, leases []Entry) error {
 	for i, e := range leases {
 		ips[i], macs[i], names[i], vendors[i] = e.IP, e.MAC, e.Hostname, e.Vendor
 	}
+	text.CleanAll(names, vendors)
 	_, err := conn.Exec(ctx, `UPDATE sightings o SET hostname = COALESCE(NULLIF(v.name, ''), o.hostname), vendor = COALESCE(NULLIF(v.vendor, ''), o.vendor)
 		FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) AS v(ip, mac, name, vendor)
 		WHERE o.ip = v.ip::inet AND o.mac = v.mac::macaddr`, ips, macs, names, vendors)

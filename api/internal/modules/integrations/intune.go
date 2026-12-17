@@ -82,6 +82,9 @@ func (h *IntuneHandler) save(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if in.Enabled {
+		h.sync.Kick() // read now, so the new settings apply without waiting a whole interval
+	}
 	h.get(c)
 }
 

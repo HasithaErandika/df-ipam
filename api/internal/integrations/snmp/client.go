@@ -7,6 +7,7 @@ package snmp
 
 import (
 	"context"
+	nettext "dfipam/api/internal/platform/text"
 	"fmt"
 	"strings"
 	"time"
@@ -82,7 +83,7 @@ func friendly(err error) error {
 
 func text(v gosnmp.SnmpPDU) string {
 	if b, ok := v.Value.([]byte); ok {
-		return string(b)
+		return nettext.Clean(string(b))
 	}
-	return fmt.Sprint(v.Value)
+	return nettext.Clean(fmt.Sprint(v.Value))
 }

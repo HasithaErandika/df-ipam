@@ -44,6 +44,7 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | `ip_addresses` | The register: IP (unique), segment, status (`assigned`, `reserved`, `blocked`), type, environment, device, assigned name, expected MAC, platform, services, owner, department, monitor, critical, check port, health (`up`, `down`, `unknown`) and failure count, notes |
 | `reservations` | Start and end IP, segment, reason, owner, expiry, status (`active`, `converted`, `released`), reminder sent |
 | `ip_requests` | Requester, segment, type, name, purpose, needed by, requested IP, status, decided by and when, reason, assigned IP |
+| `server_software` | A server's installed software, read over SSH when someone asks: OS, package source, packages, the SSH user and port, the trusted host key, when and by whom. Never a password |
 | `sightings` | Evidence, one row per IP and MAC: segment, source (`ping`, `arp`, `netbios`, `dns`, `dhcp`, `vpn`), hostname, DHCP vendor class or device description, static, private MAC, gateway, network card maker, device maker, model and kind, TTL system hint, open ports, first and last seen |
 | `alerts` | Type, severity, segment, register entry, device, IP, MAC, message, status (`open`, `acknowledged`, `closed`), dedupe key, times |
 | `notifications` | Per person: kind, message, link, read, email status. Also the email outbox |
@@ -104,5 +105,7 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | 000034 | `segment_usage`: each segment's register entries, addresses answering and DHCP pool use per day at the day's peak, written after each scan and kept two years. RLS, policy and grants |
 | 000035 | `switches` read over SNMP (credentials sealed in `secret`, never returned), the `sightings.switch_*` columns for each MAC's switch port and VLAN, and the `snmp.enabled` and `snmp.interval_minutes` settings. RLS, policy and grants |
 | 000036 | `segments.on_link`: whether the scanner's server has an address on the segment's network, set at each scan |
+| 000038 | `intune.interval_minutes` moves from 60 to 15 where it was still 60 |
+| 000039 | `server_software`: one server's installed software read over SSH (OS, source, packages as JSON, count, the SSH user and port, the trusted host key fingerprint, when and by whom), one row per register entry, removed with it. No password column: passwords are never stored. RLS, policy and grants |
 
 The seed (`make seed`, safe to repeat) loads the five environments and default settings.

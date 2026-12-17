@@ -60,7 +60,6 @@ func run() error {
 	}
 	defer pool.Close()
 	scan := scanner.New(pool)
-	go scan.Run(ctx)
 	mailCfg, mailEnabled, err := mail.FromEnv()
 	if err != nil {
 		return err
@@ -85,9 +84,13 @@ func run() error {
 		keys = nil
 	}
 	firewall := fortigate.NewSyncer(pool, keys)
-	go firewall.Run(ctx)
-	// Intune is read with the same Entra app that signs people in.
+	// Intune is read with the same Entra app that signs people in. Its last
+	// read is applied again after every scan and firewall read, so new
+	// devices are matched (and approved, when switched on) straight away.
 	directory := intune.NewSyncer(pool, intune.NewClient(cfg.EntraAuthority, cfg.EntraTenantID, cfg.EntraClientID, cfg.EntraClientSecret))
+	scan.BeforeRules, firewall.BeforeRules = directory.Rematch, directory.Rematch
+	go scan.Run(ctx)
+	go firewall.Run(ctx)
 	go directory.Run(ctx)
 	// Switches are read over SNMP, read-only, with credentials sealed by the same key.
 	switches := snmp.NewSyncer(pool, keys)

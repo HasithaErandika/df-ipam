@@ -2,8 +2,10 @@ package fortigate
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"strings"
+	"sync"
 )
 
 // Entry is one IP the firewall knows about, as evidence for sightings. A VPN
@@ -36,9 +38,12 @@ type sslSession struct {
 }
 
 type ipsecTunnel struct {
-	Name     string `json:"name"`
-	Gateway  string `json:"rgwy"`
-	User     string `json:"xauth_user"`
+	Name    string `json:"name"`
+	Gateway string `json:"rgwy"`
+	XAuth   string `json:"xauth_user"`
+	// IKEv2 dial-up (FortiClient with EAP or SAML) names its user here, and
+	// leaves xauth_user empty.
+	Username string `json:"username"`
 	ProxyIDs []struct {
 		Status string `json:"status"`
 		Dst    []struct {
@@ -54,23 +59,26 @@ type Counts struct {
 	VPN  int `json:"vpn"`
 }
 
-// ReadAll collects ARP entries, DHCP leases and VPN sessions. ARP and DHCP are
-// required; VPN endpoints are optional, since not every firewall runs both kinds.
+// ReadAll collects ARP entries, DHCP leases and VPN sessions, all at once.
+// ARP and DHCP are required; VPN endpoints are optional, since not every
+// firewall runs both kinds.
 func (c *Client) ReadAll(ctx context.Context) ([]Entry, Counts, error) {
 	var counts Counts
 	var arp []arpEntry
-	if err := c.get(ctx, "/api/v2/monitor/system/arp", &arp); err != nil {
-		return nil, counts, err
-	}
 	var leases []lease
-	if err := c.get(ctx, "/api/v2/monitor/system/dhcp", &leases); err != nil {
+	var ssl []sslSession
+	var ipsec []ipsecTunnel
+	var arpErr, dhcpErr error
+	var wg sync.WaitGroup
+	wg.Add(4)
+	go func() { defer wg.Done(); arpErr = c.get(ctx, "/api/v2/monitor/system/arp", &arp) }()
+	go func() { defer wg.Done(); dhcpErr = c.get(ctx, "/api/v2/monitor/system/dhcp", &leases) }()
+	go func() { defer wg.Done(); _ = c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl) }()
+	go func() { defer wg.Done(); _ = c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec) }()
+	wg.Wait()
+	if err := errors.Join(arpErr, dhcpErr); err != nil {
 		return nil, counts, err
 	}
-	var ssl []sslSession
-	_ = c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl)
-	var ipsec []ipsecTunnel
-	_ = c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec)
-
 	var out []Entry
 	out = appendARP(out, arp, &counts)
 	out = appendLeases(out, leases, &counts)
@@ -111,16 +119,37 @@ func appendSSL(out []Entry, ssl []sslSession, counts *Counts) []Entry {
 	return out
 }
 
+// user is the tunnel's person: the XAuth user, or the IKEv2 (EAP/SAML) one.
+func (t ipsecTunnel) user() string {
+	if u := strings.TrimSpace(t.XAuth); u != "" {
+		return u
+	}
+	return strings.TrimSpace(t.Username)
+}
+
+// clients are the single-host addresses a dial-up tunnel hands its clients,
+// on phase 2 selectors that are up.
+func (t ipsecTunnel) clients() []string {
+	var out []string
+	for _, p := range t.ProxyIDs {
+		if !strings.EqualFold(p.Status, "up") {
+			continue
+		}
+		for _, d := range p.Dst {
+			if ip := singleHost(d.Subnet); ip != "" {
+				out = append(out, ip)
+			}
+		}
+	}
+	return out
+}
+
 // appendIPsec takes each tunnel's single-host destinations while the proxy is up.
 func appendIPsec(out []Entry, ipsec []ipsecTunnel, counts *Counts) []Entry {
 	for _, t := range ipsec {
-		for _, p := range t.ProxyIDs {
-			for _, d := range p.Dst {
-				if ip := singleHost(d.Subnet); ip != "" && p.Status == "up" {
-					out = append(out, Entry{IP: ip, Source: "vpn", User: strings.TrimSpace(t.User), VPNKind: "ipsec", Tunnel: t.Name, Remote: t.Gateway})
-					counts.VPN++
-				}
-			}
+		for _, ip := range t.clients() {
+			out = append(out, Entry{IP: ip, Source: "vpn", User: t.user(), VPNKind: "ipsec", Tunnel: t.Name, Remote: t.Gateway})
+			counts.VPN++
 		}
 	}
 	return out
@@ -131,10 +160,18 @@ func ok4(s string) bool {
 	return err == nil && a.Is4() && !a.IsUnspecified()
 }
 
-// singleHost reads "10.0.0.5-10.0.0.5" or "10.0.0.5/32" as one address.
+// singleHost reads "10.0.0.5-10.0.0.5", "10.0.0.5/32",
+// "10.0.0.5/255.255.255.255" or "10.0.0.5 255.255.255.255" as one address.
 func singleHost(subnet string) string {
+	subnet = strings.TrimSpace(subnet)
 	a, b, found := strings.Cut(subnet, "-")
-	if found && a == b && ok4(a) {
+	if found {
+		if a, b = strings.TrimSpace(a), strings.TrimSpace(b); a == b && ok4(a) {
+			return a
+		}
+		return ""
+	}
+	if a, mask, ok := strings.Cut(strings.Replace(subnet, " ", "/", 1), "/"); ok && mask == "255.255.255.255" && ok4(a) {
 		return a
 	}
 	if p, err := netip.ParsePrefix(subnet); err == nil && p.Bits() == 32 && p.Addr().Is4() {

@@ -35,6 +35,15 @@ The Servers tab is the register's server and cloud entries plus anything monitor
 
 A server can be marked critical by hand.
 
+### Installed software (read over SSH)
+
+A server's details have an **Installed software** section. Someone with `inventory:edit` types a username, password and SSH port (22 by default) and DF-Atlas signs in over SSH once and lists the software with fixed, read-only commands: the package manager's list on Linux (`dpkg`, `rpm` or `apk`) and the uninstall registry on Windows (OpenSSH, PowerShell). Anyone with `inventory:view` sees the result: the OS, each package's name and version (and publisher on Windows), when, by whom and as which account it was read, searchable.
+
+- **The password is asked every time and never stored,** logged, audited or sent back. The username and port are remembered to fill the form next time.
+- Only entries of type Server, or on a server or cloud network, can be read. At most four reads run at once, and each stops after 40 seconds.
+- **The server's SSH key** is remembered from the first read. A later read refuses a different key ("Another machine may be answering at this address"); after a rebuild, the person can trust the new key and read again.
+- Each read, and each refused read (wrong password, unreachable, changed key), is in the audit log with the account used, never the password. Releasing the address removes its software list.
+
 ### Server checks
 
 Monitored entries are checked every `server_check.interval_seconds` (default 1 hour): two pings, so one lost packet isn't a failure, then the check port when ping is blocked. A server is **Down** after `server_check.down_after_failures` failed checks in a row (default 3, so about 3 hours), and **Up** again on the first good check. Each check also records how fast the server answered (the faster of two pings, or the check port's connect time), shown next to its status; slower than the limit in Settings raises a **Slow server** alert. All results of one round are recorded in one update.

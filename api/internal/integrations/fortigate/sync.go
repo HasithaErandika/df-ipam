@@ -37,6 +37,9 @@ type Syncer struct {
 	mu         sync.Mutex
 	status     Status
 	lastManual time.Time
+	// BeforeRules, when set, runs after each read and before the alert rules:
+	// it applies the last Intune read to the sightings the firewall reported.
+	BeforeRules func(context.Context) error
 }
 
 func NewSyncer(conn db.Conn, keys *secrets.Keyring) *Syncer {
@@ -156,6 +159,11 @@ func (s *Syncer) read(ctx context.Context, cfg Config) (Counts, string, error) {
 	}
 	if err := save(ctx, s.conn, entries); err != nil {
 		return counts, name, err
+	}
+	if s.BeforeRules != nil {
+		if err := s.BeforeRules(ctx); err != nil {
+			slog.WarnContext(ctx, "applying the last intune read failed", "error", err)
+		}
 	}
 	return counts, name, monitoring.New(s.conn).Evaluate(ctx)
 }

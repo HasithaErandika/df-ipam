@@ -7,7 +7,7 @@ import { likelyPlatform, platformName } from '../../lib/platforms'
 import type { Finding } from '../../lib/types'
 import { deviceFacts, networkCard, serviceName } from './deviceInfo'
 import { hasManagement, ManagementSection } from './ManagementSection'
-import { DhcpNotRegistered, isDhcpClient, isKnown, isRoaming, isVpnClient, Presence, RegisterCell, vpnLabel } from './findingColumns'
+import { isDhcpClient, isKnown, isRoaming, isVpnClient, Presence, RegisterCell, vpnLabel } from './findingColumns'
 
 const when = (t: string | null) => (t ? <span title={formatDateTime(t)}>{formatDateTime(t)} ({formatAgo(t)})</span> : null)
 
@@ -101,7 +101,7 @@ export function FindingDetails({ row, canEdit, onClose, onRegister, onApprove, o
         <Section title="In DF-Atlas">
           <Details items={[
             ['Presence', <Presence key="p" online={r.online} firstSeen={r.firstSeen} lastSeen={r.lastSeen} />],
-            ['Register', isRoaming(r) || (!r.registerId && isVpnClient(r)) ? <RegisterCell key="r" r={r} /> : !r.registerId && isDhcpClient(r) ? <DhcpNotRegistered key="r" /> : <span key="r" className="flex items-center gap-2"><RegisterBadge status={r.registerStatus} />{r.assignedName}</span>],
+            ['Register', isRoaming(r) || (!r.registerId && isVpnClient(r)) ? <RegisterCell key="r" r={r} /> : !r.registerId && isDhcpClient(r) ? null : <span key="r" className="flex items-center gap-2"><RegisterBadge status={r.registerStatus} />{r.assignedName}</span>],
             ['Device approval', r.deviceId || (r.mac && !r.isPrivateMac) ? <DeviceBadge status={r.deviceStatus} /> : 'Not tracked (private MAC on a segment that does not watch them)'],
             ['Owner', r.owner],
             ['Seen by', label(sources, r.source)],

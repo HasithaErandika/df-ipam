@@ -10,6 +10,11 @@ import (
 // records the day's address use.
 func (s *Scanner) afterScan(ctx context.Context) []error {
 	var scanErrors []error
+	if s.BeforeRules != nil {
+		if err := s.BeforeRules(ctx); err != nil {
+			scanErrors = append(scanErrors, err)
+		}
+	}
 	if err := monitoring.New(s.conn).Evaluate(ctx); err != nil {
 		scanErrors = append(scanErrors, err)
 	}

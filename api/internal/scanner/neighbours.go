@@ -27,19 +27,37 @@ func addNeighbours(ctx context.Context, seg segment, hosts []netip.Addr, found [
 			}
 		}
 		setVendor(&found[i])
-	}
-	var silent []sighting
-	for _, ip := range hosts {
-		if mac, ok := arp[ip.String()]; ok && !seen[ip.String()] {
-			silent = append(silent, sighting{ip: ip.String(), mac: mac, source: "arp", static: isStatic(seg, ip),
-				gateway: ip.String() == seg.gateway})
+		if _, mine := own[found[i].ip]; mine {
+			markOwn(&found[i])
 		}
 	}
+	silent := unanswered(seg, hosts, seen, arp, own)
 	nameAll(ctx, silent)
 	for i := range silent {
 		setVendor(&silent[i])
 	}
 	return append(found, silent...)
+}
+
+// unanswered are the hosts that didn't answer but are known to be there: in
+// the ARP table, or this machine itself, which didn't answer its own ping (a
+// firewall can drop it).
+func unanswered(seg segment, hosts []netip.Addr, seen map[string]bool, arp, own map[string]string) []sighting {
+	var out []sighting
+	for _, ip := range hosts {
+		addr := ip.String()
+		if seen[addr] {
+			continue
+		}
+		if mac, ok := arp[addr]; ok {
+			out = append(out, sighting{ip: addr, mac: mac, source: "arp", static: isStatic(seg, ip), gateway: addr == seg.gateway})
+		} else if mac, ok := own[addr]; ok {
+			x := sighting{ip: addr, mac: mac, source: "arp", static: isStatic(seg, ip)}
+			markOwn(&x)
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // setVendor names the network card's maker from the MAC's first half. It is

@@ -120,19 +120,23 @@ func (c *Client) VPNUsers(ctx context.Context) ([]VPNUser, error) {
 	}
 	out := []VPNUser{}
 	for _, s := range ssl {
-		u := VPNUser{User: s.User, Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
-		if len(s.Subsessions) > 0 {
-			u.TunnelIP = s.Subsessions[0].AIP
+		u := VPNUser{User: strings.TrimSpace(s.User), Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
+		for _, sub := range s.Subsessions {
+			if ok4(sub.AIP) {
+				u.TunnelIP = sub.AIP // web-mode sessions have none
+				break
+			}
 		}
 		out = append(out, u)
 	}
 	for _, t := range ipsec {
-		if t.User == "" {
+		user := t.user()
+		if user == "" {
 			continue
 		}
-		u := VPNUser{User: t.User, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway}
-		if len(t.ProxyIDs) > 0 && len(t.ProxyIDs[0].Dst) > 0 {
-			u.TunnelIP = strings.SplitN(t.ProxyIDs[0].Dst[0].Subnet, "-", 2)[0]
+		u := VPNUser{User: user, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway}
+		if ips := t.clients(); len(ips) > 0 {
+			u.TunnelIP = ips[0]
 		}
 		out = append(out, u)
 	}

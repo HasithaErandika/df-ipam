@@ -3,10 +3,12 @@ package intune
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
 
+	"dfipam/api/internal/modules/monitoring"
 	"dfipam/api/internal/platform/db"
 )
 
@@ -44,6 +46,9 @@ type Syncer struct {
 	mu         sync.Mutex
 	status     Status
 	lastManual time.Time
+	// apply serialises writing a read to the sightings; last is guarded by it.
+	apply sync.Mutex
+	last  cache
 }
 
 // NewSyncer takes a nil client when the Entra app isn't configured.
@@ -111,41 +116,56 @@ func (s *Syncer) Run(ctx context.Context) {
 // Sync reads Entra ID's people, Intune's devices and Entra ID's devices once,
 // records each device's user on its sightings and, when switched on,
 // deactivates people Entra ID disabled. Each source keeps its last good result
-// when another fails.
+// when another fails. The alert rules then run at once, so devices Intune
+// vouches for are approved now rather than after the next scan.
 func (s *Syncer) Sync(ctx context.Context) error {
 	now := time.Now()
 	s.mu.Lock()
 	s.status.Running, s.status.LastRun = true, &now
 	s.mu.Unlock()
-	people, usersErr := s.client.Users(ctx)
+	r := s.client.readAll(ctx)
 	var dir *Directory
-	if usersErr == nil {
-		d := directory(people)
+	if r.usersErr == nil {
+		d := directory(r.people)
 		dir = &d
 	}
-	devs, err := s.client.Devices(ctx)
-	var matched int64
-	if err == nil {
-		matched, err = save(ctx, s.conn, devs, dir.departments())
-	}
-	ents, entraErr := s.client.EntraDevices(ctx)
-	var entraMatched int64
-	if entraErr == nil {
-		entraMatched, entraErr = saveEntra(ctx, s.conn, ents)
-	}
+	matched, entraMatched, err, entraErr := s.applyRead(ctx, r, dir, now)
 	left, leaveErr := s.leavers(ctx, dir)
+	if err == nil || entraErr == nil {
+		err = errors.Join(err, s.evaluate(ctx))
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.status.Running = false
-	s.status.Error, s.status.Devices, s.status.Matched = errText(err), pick(err, len(devs), s.status.Devices), pick(err, matched, s.status.Matched)
-	s.status.EntraError, s.status.EntraDevices, s.status.EntraMatched = errText(entraErr), pick(entraErr, len(ents), s.status.EntraDevices), pick(entraErr, entraMatched, s.status.EntraMatched)
-	usersErr = errors.Join(usersErr, leaveErr)
-	s.status.UsersError, s.status.Users, s.status.Deactivated = errText(usersErr), pick(usersErr, len(people), s.status.Users), pick(usersErr, left, s.status.Deactivated)
+	s.status.Error, s.status.Devices, s.status.Matched = errText(err), pick(err, len(r.devs), s.status.Devices), pick(err, matched, s.status.Matched)
+	s.status.EntraError, s.status.EntraDevices, s.status.EntraMatched = errText(entraErr), pick(entraErr, len(r.ents), s.status.EntraDevices), pick(entraErr, entraMatched, s.status.EntraMatched)
+	usersErr := errors.Join(r.usersErr, leaveErr)
+	s.status.UsersError, s.status.Users, s.status.Deactivated = errText(usersErr), pick(usersErr, len(r.people), s.status.Users), pick(usersErr, left, s.status.Deactivated)
 	if err == nil && entraErr == nil && usersErr == nil {
 		done := time.Now()
 		s.status.LastOK = &done
 	}
 	return errors.Join(err, entraErr, usersErr)
+}
+
+// evaluate runs the alert rules, which approve and keep owners in step.
+func (s *Syncer) evaluate(ctx context.Context) error {
+	if err := monitoring.New(s.conn).Evaluate(ctx); err != nil {
+		return fmt.Errorf("devices were matched, but approving them failed: %w", err)
+	}
+	return nil
+}
+
+// Kick asks for a read soon, after an Admin saved the settings. Unlike
+// Trigger it doesn't count against "Read now", and it never waits.
+func (s *Syncer) Kick() {
+	if s == nil || s.client == nil {
+		return
+	}
+	select {
+	case s.trigger <- struct{}{}:
+	default:
+	}
 }
 
 // leavers deactivates people disabled in Entra ID, when an Admin switched it on.

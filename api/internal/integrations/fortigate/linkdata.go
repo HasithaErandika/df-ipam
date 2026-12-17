@@ -28,12 +28,21 @@ func (c *Client) Tunnels(ctx context.Context) ([]TunnelStat, error) {
 	return out, c.get(ctx, "/api/v2/monitor/vpn/ipsec", &out)
 }
 
-// Usage reads current CPU, memory and session counts.
+// usageRaw is resource/usage's answer: per resource, its current value.
+type usageRaw map[string][]struct {
+	Current *flexInt `json:"current"`
+}
+
+// Usage reads current CPU, memory and session counts. FortiOS takes one
+// resource per request (a comma list answers 400 on some versions), and
+// without one returns them all; the all-in-one read is tried first.
 func (c *Client) Usage(ctx context.Context) (Resources, error) {
-	var raw map[string][]struct {
-		Current *flexInt `json:"current"`
+	raw := usageRaw{}
+	err := c.get(ctx, "/api/v2/monitor/system/resource/usage?interval=1-min", &raw)
+	if err != nil || len(raw) == 0 {
+		raw, err = c.usageEach(ctx)
 	}
-	if err := c.get(ctx, "/api/v2/monitor/system/resource/usage?resource=cpu,mem,session&interval=1-min", &raw); err != nil {
+	if err != nil {
 		return Resources{}, err
 	}
 	first := func(k string) *int {
@@ -46,6 +55,27 @@ func (c *Client) Usage(ctx context.Context) (Resources, error) {
 		return nil
 	}
 	return Resources{CPU: first("cpu"), Memory: first("mem"), Sessions: first("session")}, nil
+}
+
+// usageEach reads CPU, memory and sessions one request each. It fails only
+// when none could be read.
+func (c *Client) usageEach(ctx context.Context) (usageRaw, error) {
+	out := usageRaw{}
+	var firstErr error
+	for _, r := range []string{"cpu", "mem", "session"} {
+		one := usageRaw{}
+		if err := c.get(ctx, "/api/v2/monitor/system/resource/usage?resource="+r+"&interval=1-min", &one); err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		out[r] = one[r]
+	}
+	if len(out) == 0 {
+		return nil, firstErr
+	}
+	return out, nil
 }
 
 // InterfaceConfigs reads the configured interfaces.

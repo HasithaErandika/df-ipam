@@ -4,6 +4,20 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**Intune approves devices straight away, and is read every 15 minutes.** Automatic approval only ran when the next scan's alert rules did, and an Intune read (hourly) only matched the sightings that existed at that moment, so a device that appeared or took a new address after a read waited up to an hour or more. Now the alert rules run straight after each Intune read; the last read is kept and applied again after every scan and FortiGate read, so new devices are matched (and approved, when that is on) within the scan that finds them; and saving the settings starts a read. The default interval is 15 minutes, as for user networks (migration 000038 moves installs still at 60). People, Intune devices and Entra ID devices are read at the same time with one token.
+
+**"invalid byte sequence for encoding UTF8: 0x00" fixed.** Some switches (SNMP port names), NetBIOS, DHCP and SMB answers carry NUL bytes, which PostgreSQL refuses, failing the whole batch they were in. Text from the scanner, the FortiGate, switches and Microsoft Graph is now cleaned of NUL, other control characters and invalid UTF-8 before it is stored.
+
+**FortiGate CPU and memory read again.** Some FortiOS versions answer 400 to `resource/usage?resource=cpu,mem,session`. Live now asks for all resources at once without the list, and falls back to one request per resource.
+
+**VPN users read correctly.** IPsec dial-up users who sign in with IKEv2 (FortiClient with EAP or SAML) are named in `username`, not `xauth_user`, so they showed no user and were left out of Live's VPN users. Both are read now. Tunnel addresses written as `a.b.c.d/255.255.255.255` and phase 2 status in capitals are understood, and a web-mode SSL session no longer shows an empty tunnel address. The ARP table, leases and both VPN lists are read in parallel.
+
+**Servers are identified.** Server networks always have their ports checked, and Kerberos (88) and LDAP (389) were added to the ports checked. A host is named a Domain controller, Database server, Windows server or Linux or Unix server from its ports, Windows build and network. DF-Atlas's own server is recorded as "DF-Atlas server (this machine)" with its host name and MAC, even when it doesn't answer its own ping.
+
+**No more "DHCP: not registered".** A DHCP address changes, so it is never registered: approving the device is the decision. The badge only repeated that on every floor device, so the Register column is now blank for them in Discovery and on segment pages, and the finding details leave the Register row out.
+
+**Installed software over SSH** ([register.md](product/register.md#installed-software-read-over-ssh)). A server's details can list its installed software, read over SSH with a username and password typed for that read and never stored. Linux (dpkg, rpm, apk) and Windows (OpenSSH with PowerShell). The server's SSH key is trusted on the first read and checked after. New table `server_software` (migration 000039).
+
 **FortiGate Live and Monitor are more resilient.** Live firewall responses are normalized at the browser boundary so malformed timestamps, arrays, counters, VPN rows or link matches show safe defaults instead of taking down both screens. The FortiGate test result is also rendered safely when an older proxy or API returns an unexpected error shape. Added regression coverage for both paths.
 
 **Clearer errors and stronger browser protections.** Error panels now have useful titles, accessible announcements and more specific guidance for expired sessions, permissions, missing records, oversized uploads, FortiGate gateway failures and timeouts. The API, Nginx and Apache paths now send clickjacking and browser-capability protections (`X-Frame-Options` and `Permissions-Policy`). Invalid FortiGate status JSON is rejected clearly, and a partial auth configuration no longer panics while checking session status.

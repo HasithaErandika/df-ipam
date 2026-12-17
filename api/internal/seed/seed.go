@@ -46,9 +46,9 @@ var Settings = []struct{ Key, Value string }{
 	{"fortigate.enabled", "false"}, // optional, read-only; set up in Settings > Integrations
 	{"fortigate.verify_tls", "true"},
 	{"fortigate.interval_minutes", "10"},
-	{"intune.enabled", "false"}, // optional, read-only; set up in System > Microsoft Intune
-	{"intune.interval_minutes", "60"},
-	{"links.sites", Locations}, // where network links start; Network setup > Locations
+	{"intune.enabled", "false"},       // optional, read-only; set up in System > Microsoft Intune
+	{"intune.interval_minutes", "15"}, // as often as user networks are scanned
+	{"links.sites", Locations},        // where network links start; Network setup > Locations
 }
 
 // Departments are Dialog Finance's starting departments. They are added only

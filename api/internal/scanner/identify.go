@@ -125,7 +125,9 @@ func deepIdentify(ctx context.Context, p probePlan, ip netip.Addr, out *sighting
 		out.model = upnp.Model
 	}
 	out.vendor, out.maker, out.kind = upnp.Describe(), upnp.Maker, upnp.Kind
-	if p.seg.checkPorts && p.portsDue(out.ip) {
+	// Server networks always have their ports checked: that is how a server is
+	// told from anything else. They are swept once a day by default.
+	if (p.seg.checkPorts || p.seg.kind == "server") && p.portsDue(out.ip) {
 		out.ports, out.portsChecked = openPorts(ctx, ip, p.portSlots, p.tcpTick), true
 	}
 	// Only hosts that look like Windows (they answered NetBIOS, or have file
@@ -141,4 +143,5 @@ func deepIdentify(ctx context.Context, p probePlan, ip netip.Addr, out *sighting
 			out.hostname = out.windows.fqdn
 		}
 	}
+	classify(out, p.seg.kind == "server")
 }

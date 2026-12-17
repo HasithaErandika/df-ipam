@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"context"
+	"dfipam/api/internal/platform/text"
 	"net"
 	"net/netip"
 	"strings"
@@ -44,6 +45,7 @@ func (s *Scanner) saveSightings(ctx context.Context, segmentID string, values []
 		nics[i], makers[i], models[i], kinds[i], systems[i] = v.nicVendor, v.maker, v.model, v.kind, v.os
 		ports[i] = portList(v.ports, v.portsChecked)
 	}
+	text.CleanAll(names, vendors, nics, makers, models, kinds, systems, groups, wdomains, fqdns, builds)
 	// A later scan that can't find a detail keeps the one found before.
 	_, err := s.conn.Exec(ctx, `INSERT INTO sightings(segment_id,ip,mac,hostname,source,is_static,is_private_mac,is_gateway,vendor,
 			nic_vendor,maker,model,device_kind,os_hint,open_ports,identified_at,first_seen,last_seen,workgroup,windows_domain,windows_fqdn,os_version)

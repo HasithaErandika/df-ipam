@@ -61,6 +61,9 @@ type Scanner struct {
 	lastSilent map[string]time.Time // segment → last sweep that asked silent addresses too
 	portGap    time.Duration        // how often ports are checked; set at each scan
 	pace       *pace                // shared by sweeps and server checks
+	// BeforeRules, when set, runs after each scan and before the alert rules:
+	// it applies the last Intune read to the sightings the scan just found.
+	BeforeRules func(context.Context) error
 }
 
 func New(conn db.Conn) *Scanner {

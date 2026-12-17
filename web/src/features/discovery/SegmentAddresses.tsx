@@ -6,7 +6,7 @@ import type { SegmentAddress } from '../../lib/types'
 import type { RegisterPrefill } from '../shared/RegisterIPModal'
 import { ipTypeFromIcon } from '../shared/registerFromDevice'
 import { iconEvidence } from './deviceInfo'
-import { attentionRow, DhcpNotRegistered, isDhcpClient, needsRegister, Presence } from './findingColumns'
+import { attentionRow, isDhcpClient, needsRegister, Presence } from './findingColumns'
 import { OwnerName } from '../shared/OwnerName'
 
 const states = [
@@ -21,7 +21,7 @@ export function SegmentAddresses({ segmentId, onRegister }: { segmentId: string;
   const recent = (iso: string | null) => Boolean(iso && Date.now() - new Date(iso).getTime() < 30 * 60_000)
   const columns: Column<SegmentAddress>[] = [
     { key: 'ip', header: 'Address', cell: (r) => <div className="flex items-center gap-2"><span className="font-mono text-[12.5px]">{r.ip}</span>{r.inPool && <Badge>DHCP pool</Badge>}</div> },
-    { key: 'register', header: 'Register', cell: (r) => (!r.registerId && r.lastSeen && isDhcpClient(r)) ? <DhcpNotRegistered /> : <Stack main={<RegisterBadge status={r.registerStatus} attention={Boolean(r.mac || r.lastSeen) && needsRegister(r)} />} sub={r.assignedName || undefined} /> },
+    { key: 'register', header: 'Register', cell: (r) => (!r.registerId && r.lastSeen && isDhcpClient(r)) ? none : <Stack main={<RegisterBadge status={r.registerStatus} attention={Boolean(r.mac || r.lastSeen) && needsRegister(r)} />} sub={r.assignedName || undefined} /> },
     { key: 'device', header: 'Seen as', cell: (r) => (r.mac || r.hostname
       ? <WithPlatform evidence={iconEvidence({ ...r, nicVendor: '', source: r.source ?? '' })}><div className="flex items-center gap-2 truncate"><OwnerName owner={r.owner} name={r.deviceName || r.hostname} fallback={r.isGateway ? 'Router' : <span className="text-ink-3">No name</span>} />{r.isGateway && <GatewayBadge />}</div>
         <div className="flex items-center gap-2 font-mono text-[11.5px] text-ink-3">{r.mac ?? ''}{r.isPrivateMac && <PrivateMacBadge />}</div></WithPlatform>

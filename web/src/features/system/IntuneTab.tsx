@@ -30,7 +30,7 @@ export function IntuneTab() {
   const q = useQuery({ queryKey: ['/integrations/intune'], queryFn: () => get<Intune>('/integrations/intune'), refetchInterval: (x) => (x.state.data?.status.running ? 3_000 : 30_000) })
   const refresh = useInvalidate('/integrations/intune', '/discovery', '/devices', '/users')
   const confirmSave = useConfirmSave()
-  const [form, setForm] = useState({ enabled: false, intervalMinutes: '60', autoApprove: false, syncOwners: false, disableLeavers: false })
+  const [form, setForm] = useState({ enabled: false, intervalMinutes: '15', autoApprove: false, syncOwners: false, disableLeavers: false })
   // Seed from the saved settings only when they change, not on every status poll.
   const saved = q.data ? JSON.stringify(q.data.config) : ''
   useEffect(() => { if (q.data) setForm({ ...q.data.config, intervalMinutes: String(q.data.config.intervalMinutes) }) }, [saved])
@@ -52,18 +52,18 @@ export function IntuneTab() {
         <div className="space-y-4 p-4">
           {!configured && <Notice tone="warn">The Entra app isn't set up in api/.env (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET), so Intune and Entra ID can't be read.</Notice>}
           <Switch id="in-on" checked={form.enabled} onChange={(v) => setForm((f) => ({ ...f, enabled: v }))} label="Read Intune on a schedule" hint="Off by default. “Read now” works while it is off, so you can try it first." />
-          <Field label="Read every" htmlFor="in-int" error={bad ? 'From 15 to 1440 minutes.' : undefined}>
+          <Field label="Read every" htmlFor="in-int" hint="15 minutes by default, as often as user networks are scanned. Between reads, the last read is applied after every scan and FortiGate read." error={bad ? 'From 15 to 1440 minutes.' : undefined}>
             <div className="flex items-center gap-2"><Input id="in-int" inputMode="numeric" className="w-24" value={form.intervalMinutes} onChange={(e) => setForm((f) => ({ ...f, intervalMinutes: e.target.value }))} /><span className="text-[13px] text-ink-2">minutes</span></div>
           </Field>
           <Switch id="in-auto" checked={form.autoApprove} onChange={(v) => setForm((f) => ({ ...f, autoApprove: v }))} label="Approve Intune devices automatically"
-            hint="Off by default. A pending device that Intune lists with a primary user is approved within minutes, as a Laptop (a Phone for iOS and Android), named and owned as in Intune, with the owner's Entra ID department when Departments has it. Rejected devices stay rejected, and each approval is in the audit log." />
+            hint="Off by default. A pending device that Intune lists with a primary user is approved right after the next Intune read or scan, as a Laptop (a Phone for iOS and Android), named and owned as in Intune, with the owner's Entra ID department when Departments has it. Rejected devices stay rejected, and each approval is in the audit log." />
           <Switch id="in-owners" checked={form.syncOwners} onChange={(v) => setForm((f) => ({ ...f, syncOwners: v }))} label={labels.syncOwners}
             hint="Off by default. When a laptop's Intune primary user changes, its owner follows, and its department follows the person's Entra ID department when Departments has one by that name. Each change is in the audit log." />
           <Switch id="in-leavers" checked={form.disableLeavers} onChange={(v) => setForm((f) => ({ ...f, disableLeavers: v }))} label={labels.disableLeavers}
             hint="Off by default. After each read, anyone whose Microsoft account is disabled loses access here and is signed out. Turn them back on in Users and roles. Needs User.Read.All." />
           <FormError error={save.error} />
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-            <Button variant="primary" disabled={bad || changes.length === 0} busy={save.isPending} onClick={() => void confirmSave('the Intune connection', () => save.mutate(), 'Saved settings take effect on the next read and are recorded in the audit log.', changes)}>Save</Button>
+            <Button variant="primary" disabled={bad || changes.length === 0} busy={save.isPending} onClick={() => void confirmSave('the Intune connection', () => save.mutate(), 'Saving starts a read when reading on a schedule is on. Changes are recorded in the audit log.', changes)}>Save</Button>
             <Button disabled={!configured || status.running} busy={sync.isPending || status.running} onClick={() => sync.mutate()}>{!status.running && <RefreshCw size={14} aria-hidden />}Read now</Button>
           </div>
         </div>

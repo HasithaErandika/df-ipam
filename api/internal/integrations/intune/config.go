@@ -7,6 +7,11 @@ import (
 	"dfipam/api/internal/platform/db"
 )
 
+// DefaultInterval is how often Intune is read unless an Admin changes it: as
+// often as user networks are scanned, so new devices are matched (and, when
+// switched on, approved) within one scan.
+const DefaultInterval = 15
+
 // Config is what an Admin set in System > Microsoft Intune.
 type Config struct {
 	Enabled         bool `json:"enabled"`
@@ -30,7 +35,7 @@ func (c *Config) Keys() map[string]any {
 
 // Load reads the settings, with defaults for those never saved.
 func Load(ctx context.Context, conn db.Conn) (Config, error) {
-	cfg := Config{IntervalMinutes: 60}
+	cfg := Config{IntervalMinutes: DefaultInterval}
 	fields := cfg.Keys()
 	names := make([]string, 0, len(fields))
 	for k := range fields {
