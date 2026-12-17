@@ -10,6 +10,8 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 **The segment form says what stops it saving.** A list of each problem by field sits at the top of the form and scrolls into view, so an error on a field out of sight is never silent, and a DHCP pool left over after changing the type no longer blocks the save.
 
+**FortiGate reads accept decimal numbers.** FortiOS sends interface speed as `1000.0` on some versions, which stopped the read ("cannot unmarshal number 0.0 ... speed"). Interface, tunnel and usage numbers are now read as whole numbers, decimals or quoted numbers.
+
 **Setup's firewall table** lists every port the scanner uses: TCP 445, 3389 and 22 and SNMP were missing.
 
 ## 2026-12-02

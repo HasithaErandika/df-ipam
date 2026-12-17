@@ -2,7 +2,6 @@ package fortigate
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 )
 
@@ -32,14 +31,17 @@ func (c *Client) Tunnels(ctx context.Context) ([]TunnelStat, error) {
 // Usage reads current CPU, memory and session counts.
 func (c *Client) Usage(ctx context.Context) (Resources, error) {
 	var raw map[string][]struct {
-		Current *int `json:"current"`
+		Current *flexInt `json:"current"`
 	}
 	if err := c.get(ctx, "/api/v2/monitor/system/resource/usage?resource=cpu,mem,session&interval=1-min", &raw); err != nil {
 		return Resources{}, err
 	}
 	first := func(k string) *int {
 		if len(raw[k]) > 0 {
-			return raw[k][0].Current
+			if v := raw[k][0].Current; v != nil {
+				n := int(*v)
+				return &n
+			}
 		}
 		return nil
 	}
@@ -77,20 +79,4 @@ func (t TunnelStat) Up() (int, int) {
 		}
 	}
 	return up, len(t.ProxyIDs)
-}
-
-// UnmarshalJSON accepts the link flag as a boolean or "up".
-func (s *IfaceStat) UnmarshalJSON(b []byte) error {
-	type plain IfaceStat
-	var raw struct {
-		plain
-		Link json.RawMessage `json:"link"`
-	}
-	if err := json.Unmarshal(b, &raw); err != nil {
-		return err
-	}
-	*s = IfaceStat(raw.plain)
-	v := strings.Trim(string(raw.Link), `"`)
-	s.Link = v == "true" || strings.EqualFold(v, "up")
-	return nil
 }
