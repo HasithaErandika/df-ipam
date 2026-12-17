@@ -28,7 +28,7 @@ const maxOutput = 8 << 20
 
 var (
 	ErrAuth        = errors.New("the server refused the username or password")
-	ErrUnreachable = errors.New("can't reach SSH on the server")
+	ErrUnreachable = errors.New("can't reach the server on that port")
 )
 
 // HostKeyChanged says the server's key isn't the one trusted before: another
@@ -44,6 +44,8 @@ func (e *HostKeyChanged) Error() string {
 type Login struct {
 	User, Password, TrustedKey string
 	Port                       int
+	// Method is MethodSSH (the default), MethodWinRM or MethodWinRMHTTPS.
+	Method string
 }
 
 // session is one signed-in connection, and the key the server offered.

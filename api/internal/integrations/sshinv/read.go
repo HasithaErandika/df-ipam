@@ -47,6 +47,9 @@ var factKeys = map[string]bool{"os": true, "kernel": true, "arch": true, "hostna
 func Read(ctx context.Context, ip netip.Addr, in Login) (Inventory, error) {
 	ctx, cancel := context.WithTimeout(ctx, Timeout)
 	defer cancel()
+	if in.Method == MethodWinRM || in.Method == MethodWinRMHTTPS {
+		return readWinRM(ctx, ip, in)
+	}
 	s, err := connect(ctx, ip, in)
 	if err != nil {
 		return Inventory{}, err

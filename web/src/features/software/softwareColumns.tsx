@@ -22,8 +22,9 @@ export function serverColumns(open: (s: SoftwareServer) => void, select?: { has:
     { key: 'state', header: 'Last read', cell: (s) => <ReadState s={s} /> },
     { key: 'items', header: 'Software', className: 'whitespace-nowrap', cell: (s) => (s.packageCount == null ? none : <Stack main={`${s.packageCount} items`}
       sub={s.added + s.removed + s.changed ? <span className="text-accent">+{s.added} −{s.removed} ~{s.changed} at last read</span> : undefined} />) },
-    { key: 'ssh', header: 'SSH', hideBelow: 'xl', cell: (s) => (s.sshOpen == null ? <span className="text-[12px] text-ink-3" title="The scanner hasn't checked this server's ports">Not checked</span>
-      : <StateBadge tone={s.sshOpen ? 'ok' : 'neutral'} title="Port 22 at the last port check">{s.sshOpen ? 'Port 22 open' : 'Port 22 closed'}</StateBadge>) },
+    { key: 'access', header: 'Remote access', hideBelow: 'xl', cell: (s) => (s.sshOpen == null ? <span className="text-[12px] text-ink-3" title="The scanner hasn't checked this server's ports">Not checked</span>
+      : <Stack main={<StateBadge tone={s.sshOpen || s.winrmOpen ? 'ok' : 'neutral'} title="At the last port check">{[s.sshOpen && 'SSH', s.winrmOpen && 'WinRM'].filter(Boolean).join(' · ') || 'Neither open'}</StateBadge>}
+          sub={s.method ? `read over ${s.method === 'ssh' ? 'SSH' : 'WinRM'}` : undefined} />) },
   ]
   if (!select) return cols
   return [{ key: 'pick', header: <span className="sr-only">Select</span>, className: 'w-8', cell: (s) => (

@@ -30,6 +30,7 @@ function tunnel(value: unknown): FirewallLive['tunnels'][number] {
   const v = record(value) ?? {}
   return {
     name: text(v.name), gateway: text(v.gateway), phaseUp: number(v.phaseUp), phases: number(v.phases), rxBps: nullableNumber(v.rxBps), txBps: nullableNumber(v.txBps), comments: text(v.comments), link: link(v.link),
+    dialUp: flag(v.dialUp), user: text(v.user), parent: text(v.parent), inBytes: number(v.inBytes), outBytes: number(v.outBytes),
   }
 }
 

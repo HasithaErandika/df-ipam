@@ -44,6 +44,7 @@ type dto struct {
 	PackageCount int             `db:"package_count" json:"packageCount"`
 	SSHUser      string          `db:"ssh_user" json:"sshUser"`
 	SSHPort      int             `db:"ssh_port" json:"sshPort"`
+	Method       string          `db:"method" json:"method"`
 	HostKey      string          `db:"ssh_host_key" json:"hostKey"`
 	ReadAt       time.Time       `db:"read_at" json:"readAt"`
 	ReadBy       string          `db:"read_by" json:"readBy"`
@@ -51,7 +52,7 @@ type dto struct {
 	Changes      json.RawMessage `db:"changes" json:"changes"`
 }
 
-const selectSQL = `SELECT w.os, w.source, w.packages, w.package_count, w.ssh_user, w.ssh_port, w.ssh_host_key, w.read_at, w.facts, w.changes,
+const selectSQL = `SELECT w.os, w.source, w.packages, w.package_count, w.ssh_user, w.ssh_port, w.method, w.ssh_host_key, w.read_at, w.facts, w.changes,
 	COALESCE(NULLIF(u.display_name, ''), u.email, '') AS read_by
 	FROM server_software w LEFT JOIN users u ON u.id = w.read_by WHERE w.ip_address_id = $1::uuid`
 
@@ -80,18 +81,18 @@ func (h *Handler) get(c *gin.Context) {
 // target is the entry's address and the host key trusted before. Only
 // servers are read: a server type, or an address on a server or cloud network.
 type target struct {
-	ip      netip.Addr
-	hostKey string
+	ip              netip.Addr
+	hostKey, method string
 }
 
 var errNotServer = httpx.NewError(http.StatusUnprocessableEntity, "NOT_A_SERVER", "Software is read only from servers: entries of type Server, or on a server or cloud network.")
 
 func (h *Handler) target(c *gin.Context, id string) (target, error) {
-	var ip, key string
+	var ip, key, method string
 	var server bool
-	err := h.conn.QueryRow(c, `SELECT host(i.ip), i.ip_type = 'server' OR s.kind IN ('server', 'cloud'), COALESCE(w.ssh_host_key, '')
+	err := h.conn.QueryRow(c, `SELECT host(i.ip), i.ip_type = 'server' OR s.kind IN ('server', 'cloud'), COALESCE(w.ssh_host_key, ''), COALESCE(w.method, '')
 		FROM ip_addresses i JOIN segments s ON s.id = i.segment_id LEFT JOIN server_software w ON w.ip_address_id = i.id
-		WHERE i.id = $1::uuid`, id).Scan(&ip, &server, &key)
+		WHERE i.id = $1::uuid`, id).Scan(&ip, &server, &key, &method)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return target{}, httpx.ErrNotFound
 	}
@@ -102,7 +103,7 @@ func (h *Handler) target(c *gin.Context, id string) (target, error) {
 		return target{}, errNotServer
 	}
 	addr, err := netip.ParseAddr(ip)
-	return target{ip: addr, hostKey: key}, err
+	return target{ip: addr, hostKey: key, method: method}, err
 }
 
 // save records a read and its audit row in one transaction, with what
@@ -123,15 +124,15 @@ func (h *Handler) save(c *gin.Context, id string, in input, inv sshinv.Inventory
 		if changes != nil {
 			diff, _ = json.Marshal(changes)
 		}
-		if _, err := tx.Exec(c, `INSERT INTO server_software (ip_address_id, os, source, packages, package_count, ssh_user, ssh_port, ssh_host_key, read_at, read_by, facts, changes)
-			VALUES ($1::uuid, $2, $3, $4::jsonb, $5, $6, $7, $8, now(), $9::uuid, $10::jsonb, $11::jsonb)
+		if _, err := tx.Exec(c, `INSERT INTO server_software (ip_address_id, os, source, packages, package_count, ssh_user, ssh_port, ssh_host_key, read_at, read_by, facts, changes, method)
+			VALUES ($1::uuid, $2, $3, $4::jsonb, $5, $6, $7, $8, now(), $9::uuid, $10::jsonb, $11::jsonb, $12)
 			ON CONFLICT (ip_address_id) DO UPDATE SET os = EXCLUDED.os, source = EXCLUDED.source, packages = EXCLUDED.packages,
 				package_count = EXCLUDED.package_count, ssh_user = EXCLUDED.ssh_user, ssh_port = EXCLUDED.ssh_port,
-				ssh_host_key = EXCLUDED.ssh_host_key, read_at = now(), read_by = EXCLUDED.read_by, facts = EXCLUDED.facts, changes = EXCLUDED.changes`,
-			id, inv.OS, inv.Source, string(packages), len(inv.Packages), in.Username, in.Port, inv.HostKey, auth.Current(c).UserID, string(facts), string(diff)); err != nil {
+				ssh_host_key = EXCLUDED.ssh_host_key, read_at = now(), read_by = EXCLUDED.read_by, facts = EXCLUDED.facts, changes = EXCLUDED.changes, method = EXCLUDED.method`,
+			id, inv.OS, inv.Source, string(packages), len(inv.Packages), in.Username, in.Port, inv.HostKey, auth.Current(c).UserID, string(facts), string(diff), in.Method); err != nil {
 			return err
 		}
-		summary := gin.H{"os": inv.OS, "source": inv.Source, "packages": len(inv.Packages), "sshUser": in.Username, "sshPort": in.Port, "hostKey": inv.HostKey}
+		summary := gin.H{"os": inv.OS, "source": inv.Source, "packages": len(inv.Packages), "user": in.Username, "method": in.Method, "port": in.Port, "hostKey": inv.HostKey}
 		if changes != nil {
 			summary["added"], summary["removed"], summary["changed"] = len(changes.Added), len(changes.Removed), len(changes.Changed)
 		}

@@ -48,6 +48,8 @@ type ipsecTunnel struct {
 	// IKEv2 dial-up (FortiClient with EAP or SAML) names its user here, and
 	// leaves xauth_user empty.
 	Username string `json:"username"`
+	Parent   string `json:"parent"` // a dial-up connection's parent tunnel
+	Type     string `json:"type"`
 	// creation_time is how long the tunnel has been up, in seconds (a Unix
 	// time on some versions).
 	Created  flexInt  `json:"creation_time"`
@@ -80,7 +82,11 @@ func (c *Client) ReadAll(ctx context.Context) ([]Entry, Counts, error) {
 	var arpErr, dhcpErr error
 	var wg sync.WaitGroup
 	wg.Add(4)
-	go func() { defer wg.Done(); arpErr = c.get(ctx, "/api/v2/monitor/system/arp", &arp) }()
+	// FortiOS 7 lists ARP under network/, older versions under system/.
+	go func() {
+		defer wg.Done()
+		arpErr = c.getFirst(ctx, &arp, "/api/v2/monitor/network/arp", "/api/v2/monitor/system/arp")
+	}()
 	go func() { defer wg.Done(); dhcpErr = c.get(ctx, "/api/v2/monitor/system/dhcp", &leases) }()
 	go func() { defer wg.Done(); _ = c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl) }()
 	go func() { defer wg.Done(); _ = c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec) }()

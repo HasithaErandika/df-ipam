@@ -2,6 +2,7 @@ package fortigate
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/netip"
 	"time"
@@ -66,6 +67,30 @@ func (s *Syncer) readVPN(ctx context.Context, cfg Config) {
 	}
 	done := time.Now()
 	s.vpn.LastOK, s.vpn.Open = &done, len(r.Sessions)
+}
+
+// ErrVPNTooSoon limits "Read now" on the VPN history.
+var ErrVPNTooSoon = errors.New("the VPN sessions were read less than 30 seconds ago")
+
+// ReadVPNNow reads the VPN sessions at once, when a person asks, at most
+// every 30 seconds. It works while the schedule is off, not while the
+// connection is.
+func (s *Syncer) ReadVPNNow(ctx context.Context) error {
+	s.mu.Lock()
+	if s.vpn.LastRun != nil && time.Since(*s.vpn.LastRun) < 30*time.Second {
+		s.mu.Unlock()
+		return ErrVPNTooSoon
+	}
+	s.mu.Unlock()
+	cfg, err := Load(ctx, s.conn, s.keys)
+	if err != nil {
+		return err
+	}
+	s.readVPN(ctx, cfg)
+	if st := s.VPNSnapshot(); st.Error != "" {
+		return errors.New(st.Error)
+	}
+	return nil
 }
 
 // VPNSnapshot is the VPN history reader's status.

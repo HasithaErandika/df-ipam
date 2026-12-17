@@ -36,6 +36,7 @@ type serverDTO struct {
 	Hostname     string     `db:"hostname" json:"hostname"`
 	Kind         string     `db:"device_kind" json:"deviceKind"`
 	SSHOpen      *bool      `db:"ssh_open" json:"sshOpen"`
+	WinRMOpen    *bool      `db:"winrm_open" json:"winrmOpen"`
 	LastSeen     *time.Time `db:"last_seen" json:"lastSeen"`
 	OS           *string    `db:"os" json:"os"`
 	PackageCount *int       `db:"package_count" json:"packageCount"`
@@ -43,6 +44,7 @@ type serverDTO struct {
 	ReadBy       *string    `db:"read_by" json:"readBy"`
 	SSHUser      *string    `db:"ssh_user" json:"sshUser"`
 	SSHPort      *int       `db:"ssh_port" json:"sshPort"`
+	Method       *string    `db:"method" json:"method"`
 	Added        int        `db:"added" json:"added"`
 	Removed      int        `db:"removed" json:"removed"`
 	Changed      int        `db:"changed" json:"changed"`
@@ -50,8 +52,9 @@ type serverDTO struct {
 
 const serverColumns = `SELECT i.id::text AS id, host(i.ip) AS ip, COALESCE(NULLIF(i.assigned_name, ''), NULLIF(v.hostname, ''), '') AS name, g.name AS segment,
 	e.name AS environment, e.colour AS environment_colour, i.platform, COALESCE(v.hostname, '') AS hostname, COALESCE(v.device_kind, '') AS device_kind,
-	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE 22 = ANY(v.open_ports) END AS ssh_open, v.last_seen,
-	w.os, w.package_count, w.read_at, COALESCE(NULLIF(u.display_name, ''), u.email) AS read_by, w.ssh_user, w.ssh_port,
+	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE 22 = ANY(v.open_ports) END AS ssh_open,
+	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE v.open_ports && ARRAY[5985, 5986] END AS winrm_open, v.last_seen,
+	w.os, w.package_count, w.read_at, COALESCE(NULLIF(u.display_name, ''), u.email) AS read_by, w.ssh_user, w.ssh_port, w.method,
 	COALESCE(jsonb_array_length(w.changes->'added'), 0) AS added, COALESCE(jsonb_array_length(w.changes->'removed'), 0) AS removed,
 	COALESCE(jsonb_array_length(w.changes->'changed'), 0) AS changed`
 

@@ -1,11 +1,12 @@
 // Package vpn serves Firewall > VPN: who is connected over VPN now and the
 // history of sessions (from which public address, to which tunnel address,
-// when and for how long), each person joined to their Microsoft Intune devices
-// and DF-Atlas account. All of it is evidence read from the FortiGate; nothing
-// here changes the firewall or the register.
+// when and for how long), with user names exactly as the firewall gives them.
+// All of it is evidence read from the FortiGate; nothing here changes the
+// firewall or the register.
 package vpn
 
 import (
+	"errors"
 	"net/http"
 
 	"dfipam/api/internal/auth"
@@ -30,6 +31,7 @@ func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/vpn/sessions", h.sessions, auth.InventoryView)
 	g.Handle(http.MethodGet, "/vpn/sessions/export", h.export, auth.InventoryView)
 	g.Handle(http.MethodGet, "/vpn/person", h.person, auth.InventoryView)
+	g.Handle(http.MethodPost, "/vpn/read", h.readNow, auth.InventoryView)
 }
 
 // activeSQL is a session the latest reads still list. Reads run every two
@@ -39,10 +41,6 @@ const activeSQL = `(v.ended_at IS NULL AND v.last_seen_at > now() - interval '10
 // userKey is the VPN user as an Intune or Entra ID sign-in name: lower case,
 // without a DOMAIN\ prefix.
 const userKey = `lower(regexp_replace(v.username, '^.*\\', ''))`
-
-// personMatch matches a sighting's Intune user to the VPN user: the same sign-in
-// name, or the part before @ when the VPN account has no domain.
-const personMatch = `(s.intune_user = ` + userKey + ` OR (position('@' in v.username) = 0 AND v.username <> '' AND split_part(s.intune_user, '@', 1) = ` + userKey + `))`
 
 type summaryDTO struct {
 	Active        int64               `db:"active" json:"active"`
@@ -86,4 +84,21 @@ func (h *Handler) summary(c *gin.Context) {
 		out.Reader = h.firewall.VPNSnapshot()
 	}
 	httpx.OK(c, http.StatusOK, out)
+}
+
+// readNow reads the firewall's VPN lists at once (Read now), GET only.
+func (h *Handler) readNow(c *gin.Context) {
+	if h.firewall == nil {
+		httpx.Fail(c, httpx.NewError(http.StatusServiceUnavailable, "INTEGRATION_UNAVAILABLE", "The FortiGate reader is not running in this process."))
+		return
+	}
+	err := h.firewall.ReadVPNNow(c)
+	switch {
+	case errors.Is(err, fortigate.ErrVPNTooSoon):
+		httpx.Fail(c, httpx.NewError(http.StatusTooManyRequests, "SYNC_TOO_SOON", "The VPN sessions were read less than 30 seconds ago. Try again shortly."))
+	case err != nil:
+		httpx.Fail(c, httpx.NewError(http.StatusBadGateway, "FIREWALL_UNREACHABLE", "The FortiGate's VPN lists couldn't be read: "+err.Error()+"."))
+	default:
+		httpx.OK(c, http.StatusOK, h.firewall.VPNSnapshot())
+	}
 }

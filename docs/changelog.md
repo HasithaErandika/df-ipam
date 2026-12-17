@@ -4,6 +4,16 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**FortiOS 7 ARP table read.** FortiOS 7 lists the ARP table at `/api/v2/monitor/network/arp` and has no `/api/v2/monitor/system/arp`, so the scheduled read failed with "this FortiOS version has no /api/v2/monitor/system/arp endpoint". The new address is read first, and the old one on firewalls that only have it.
+
+**Windows without OpenSSH.** Software can now be read over **WinRM**, which Windows Server has on by default: HTTP 5985 with NTLM sign-in and every message encrypted (the password isn't sent), or HTTPS 5986 with the certificate trusted on the first read and checked after, like an SSH key. Choose SSH, WinRM or WinRM over HTTPS when reading; the Software page shows whether SSH or WinRM answered at the last scan, and the scanner now checks 5986 too (migration 000042). A failed server can be retried from the read dialog.
+
+**Installed software shows in a server's details again.** After a read, Servers › a server listed only a count with a link; the full list (search, type filter, pages), the system's details and the changes are back, and reading there refreshes the Software page.
+
+**VPN as the firewall reports it.** Live's IPsec tunnels list every tunnel again, dial-up connections included (marked Dial-up, with their user and parent tunnel, and in and out totals); VPN users include dial-up connections without a user name. The VPN tab no longer looks people up in Intune: user names are the firewall's own. **Read now** on the VPN tab, and **Read again** when Live couldn't read everything.
+
+**Dependencies.** `golang.org/x/net` 0.64.0 fixes two HTTP vulnerabilities. Three more are in Go's standard library and need the build image moved to Go 1.26.12.
+
 **Software page.** A new **Software** item in the sidebar lists every server that can be read, never read first, with its last read, what changed and whether SSH answered at the last scan. **Read a server** finds servers by name or IP and reads one or several with one account (typed each time, never stored), each with its own result and a "trust the new key" retry. **Find software** shows which servers have a program and which version. Reads now also list snaps, Flatpaks and software installed by hand on Linux, the signed-in account's programs and server roles on Windows (Kaspersky, Office, SQL Server and so on were already listed), the system's details (host name, kernel, architecture, CPUs, memory, uptime) and what was added, removed or updated since the read before (migration 000041).
 
 **VPN history (Firewall › VPN).** VPN sessions are now recorded every 2 minutes (migration 000040): who, from which public address, to which tunnel address, when, until when, for how long and how much traffic. Each person is linked to their Intune devices (compliance, encryption, where Discovery last saw each), their DF-Atlas account and their 30-day use. Filters, paging and export.

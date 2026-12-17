@@ -5,7 +5,7 @@ import { useLocalPages } from '../../lib/paging'
 import type { SoftwareItem, SoftwareKind, SoftwareRead } from '../../lib/types'
 import { formatDuration } from '../firewall/format'
 import { Section } from '../shared/DetailParts'
-import { kindHints, kindNames, kindOf, sourceNames } from './kinds'
+import { kindHints, kindNames, kindOf, methodName, sourceNames } from './kinds'
 
 const columns = (source: string): Column<SoftwareItem>[] => [
   { key: 'name', header: 'Name', cell: (p) => <span className="font-medium break-all text-ink">{p.name}</span> },
@@ -27,8 +27,9 @@ function facts(s: SoftwareRead): [string, React.ReactNode][] {
     ['Memory', mem ? `${(mem / 1024).toFixed(mem >= 10240 ? 0 : 1)} GB` : null],
     ['Up for', f.uptimeSeconds ? `${formatDuration(Number(f.uptimeSeconds))} at the read` : null],
     ['Read from', sourceNames[s.source] ?? 'No package manager found'],
-    ['Read', <span key="r">{formatDateTime(s.readAt)} ({formatAgo(s.readAt)}){s.readBy ? ` by ${s.readBy}` : ''}, as {s.sshUser} on port {s.sshPort}</span>],
-    ['SSH key', <span key="k" className="font-mono text-[12px] break-all">{s.hostKey}</span>],
+    ['Read', <span key="r">{formatDateTime(s.readAt)} ({formatAgo(s.readAt)}){s.readBy ? ` by ${s.readBy}` : ''}, as {s.sshUser} over {methodName(s.method)} on port {s.sshPort}</span>],
+    [s.method === 'winrm-https' ? 'Certificate' : 'SSH key', s.hostKey ? <span key="k" className="font-mono text-[12px] break-all">{s.hostKey}</span>
+      : s.method === 'winrm' ? 'None: WinRM over HTTP has no server key (NTLM-encrypted)' : null],
   ]
 }
 

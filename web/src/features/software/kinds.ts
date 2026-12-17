@@ -17,3 +17,12 @@ export const sourceNames: Record<string, string> = { dpkg: 'Debian packages (dpk
 
 /** Older reads have no kind: everything in them came from the package manager or Windows' list. */
 export const kindOf = (k: SoftwareKind | '' | undefined, source: string): SoftwareKind => (k || (source === 'windows' ? 'program' : 'package'))
+
+/** The ways in, with their usual port. */
+export const methods: { value: 'ssh' | 'winrm' | 'winrm-https'; text: string; port: number; hint: string }[] = [
+  { value: 'ssh', text: 'SSH', port: 22, hint: 'Linux, or Windows with OpenSSH' },
+  { value: 'winrm', text: 'WinRM', port: 5985, hint: "Windows without OpenSSH: Windows Remote Management over HTTP. NTLM sign-in, and every message is encrypted, so the password isn't sent" },
+  { value: 'winrm-https', text: 'WinRM over HTTPS', port: 5986, hint: "Windows Remote Management over HTTPS: the server's certificate is trusted on the first read and checked after, like an SSH key" },
+]
+
+export const methodName = (m: string | null | undefined) => methods.find((x) => x.value === m)?.text ?? 'SSH'

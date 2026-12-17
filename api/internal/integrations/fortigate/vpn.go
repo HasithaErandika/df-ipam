@@ -46,7 +46,9 @@ func (c *Client) ReadVPN(ctx context.Context) VPNRead {
 		r.Sessions = append(r.Sessions, sslToSession(s))
 	}
 	for _, t := range ipsec {
-		if u := t.user(); u != "" {
+		// Every dial-up connection, as the firewall lists it, with or
+		// without a user name; site-to-site tunnels are not people.
+		if u := t.user(); u != "" || t.Parent != "" || strings.EqualFold(t.Type, "dialup") {
 			r.Sessions = append(r.Sessions, ipsecToSession(t, u, now))
 		}
 	}

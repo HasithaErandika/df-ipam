@@ -54,3 +54,26 @@ func TestUsageOneAtATime(t *testing.T) {
 		t.Fatalf("usage %+v %v", use, err)
 	}
 }
+
+// FortiOS 7 has the ARP table at network/arp and no system/arp; older
+// versions the other way round. Both are read.
+func TestARPOnEitherVersion(t *testing.T) {
+	for _, path := range []string{"/api/v2/monitor/network/arp", "/api/v2/monitor/system/arp"} {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case path:
+				_, _ = w.Write([]byte(`{"results":[{"ip":"192.168.1.20","mac":"00:11:22:33:44:55","interface":"internal"}]}`))
+			case "/api/v2/monitor/system/dhcp":
+				_, _ = w.Write([]byte(`{"results":[]}`))
+			default:
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		c, _ := NewClient(srv.URL, "t", "", false)
+		_, counts, err := c.ReadAll(context.Background())
+		srv.Close()
+		if err != nil || counts.ARP != 1 {
+			t.Fatalf("%s: %+v %v", path, counts, err)
+		}
+	}
+}

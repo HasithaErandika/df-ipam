@@ -90,7 +90,9 @@ export interface FirewallLinkRef { id: string; code: string; name: string; downM
 export interface FirewallLive {
   firewall: string; at: string
   interfaces: { name: string; alias: string; ip: string; role: string; up: boolean; speedMbps: number; rxBps: number | null; txBps: number | null; rxBytes: number; txBytes: number; errors: number; link: FirewallLinkRef | null }[]
-  tunnels: { name: string; gateway: string; phaseUp: number; phases: number; rxBps: number | null; txBps: number | null; comments: string; link: FirewallLinkRef | null }[]
+  /** Every IPsec tunnel as the firewall lists it: site-to-site, and each dial-up connection with its user. */
+  tunnels: { name: string; gateway: string; phaseUp: number; phases: number; rxBps: number | null; txBps: number | null; comments: string; link: FirewallLinkRef | null
+    dialUp: boolean; user: string; parent: string; inBytes: number; outBytes: number }[]
   vpnUsers: FirewallVPNUser[]
   /** Dial-up IPsec connections: people, listed with the VPN users, not as tunnels. */
   dialUps: number

@@ -18,7 +18,7 @@ import (
 // together mark a domain controller. The list is fixed and short on purpose;
 // this is a quick look, not a full port scan.
 var commonPorts = []int{21, 22, 23, 25, 53, 80, 88, 110, 135, 139, 143, 389, 443, 445, 515, 554, 631, 1433, 1521,
-	3306, 3389, 5432, 5900, 5985, 6379, 8000, 8008, 8009, 8080, 8443, 9100, 27017, 37777, 62078}
+	3306, 3389, 5432, 5900, 5985, 5986, 6379, 8000, 8008, 8009, 8080, 8443, 9100, 27017, 37777, 62078}
 
 // presencePorts are tried on an address that doesn't answer ping: file sharing
 // and remote desktop (Windows), and SSH (Linux servers).

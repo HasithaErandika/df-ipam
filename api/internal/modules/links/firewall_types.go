@@ -40,6 +40,13 @@ type liveTunnel struct {
 	TxBps    *float64 `json:"txBps"`
 	Comments string   `json:"comments"`
 	Link     *linkRef `json:"link"`
+	// As the firewall lists it: a dial-up connection carries its user and
+	// its parent tunnel; a site-to-site tunnel has neither.
+	DialUp   bool   `json:"dialUp"`
+	User     string `json:"user"`
+	Parent   string `json:"parent"`
+	InBytes  uint64 `json:"inBytes"`
+	OutBytes uint64 `json:"outBytes"`
 }
 
 type liveView struct {

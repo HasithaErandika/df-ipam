@@ -110,5 +110,6 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | 000039 | `server_software`: one server's installed software read over SSH (OS, source, packages as JSON, count, the SSH user and port, the trusted host key fingerprint, when and by whom), one row per register entry, removed with it. No password column: passwords are never stored. RLS, policy and grants |
 | 000040 | `vpn_sessions`: the VPN history (one open row per connection, enforced by a partial unique index). RLS, policy and grants |
 | 000041 | `server_software.facts` (the system's details) and `server_software.changes` (added, removed and updated since the read before) |
+| 000042 | `server_software.method`: how the software was read (`ssh`, `winrm` or `winrm-https`); `ssh_host_key` holds the SSH key or the WinRM HTTPS certificate fingerprint |
 
 The seed (`make seed`, safe to repeat) loads the five environments and default settings.

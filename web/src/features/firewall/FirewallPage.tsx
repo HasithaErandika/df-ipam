@@ -23,7 +23,7 @@ export function FirewallPage() {
   }
   if (tab === 'vpn') {
     return <>
-      <PageHeader title="Firewall · VPN" description="Who is connected over VPN now, and every session before it: the person, the public address they came from, the tunnel address they were given, when, for how long and how much traffic. Each person is linked to their Microsoft Intune devices and to Discovery." />
+      <PageHeader title="Firewall · VPN" description="Who is connected over VPN now, and every session before it, as the FortiGate reports them: the user, the public address they came from, the tunnel address they were given, when, for how long and how much traffic." />
       <VpnView />
     </>
   }

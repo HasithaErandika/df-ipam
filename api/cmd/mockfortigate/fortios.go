@@ -81,7 +81,7 @@ func (w *world) endpoints() []endpoint {
 	return []endpoint{
 		{"monitor/system/status", static(obj{})},
 		{"monitor/system/interface", w.ifaceStats},
-		{"monitor/system/arp", w.arp},
+		{"monitor/network/arp", w.arp}, // FortiOS 7; older versions used monitor/system/arp
 		{"monitor/system/dhcp", w.leases},
 		{"monitor/system/resource/usage", w.usage},
 		{"monitor/user/device/query", w.detected},

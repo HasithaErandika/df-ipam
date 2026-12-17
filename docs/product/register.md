@@ -37,11 +37,11 @@ A server can be marked critical by hand.
 
 ### Installed software (read over SSH)
 
-The **Software** page (`/software`) lists every server that can be read, never read first, with tiles for read, never read, out of date (over 30 days) and changed. **Read a server** finds servers by name or IP; several can be read at once with one account, one after another, each with its own result. **Find software** searches every server read so far: which servers have Kaspersky, OpenSSL or SQL Server, and which version.
+The **Software** page (`/software`) lists every server that can be read, never read first, with whether SSH or WinRM answered at the last port check, with tiles for read, never read, out of date (over 30 days) and changed. **Read a server** finds servers by name or IP; several can be read at once with one account, one after another, each with its own result. **Find software** searches every server read so far: which servers have Kaspersky, OpenSSL or SQL Server, and which version.
 
 Each read lists:
 - **Linux:** the package manager's packages (dpkg, rpm or apk), snaps, Flatpak apps, and folders in `/opt` and `/usr/local` (software installed by hand).
-- **Windows (OpenSSH and PowerShell):** installed programs, as in Settings › Apps (machine-wide and the signed-in account's, without hidden components and updates), and installed Windows Server roles.
+- **Windows:** over **WinRM** (Windows Remote Management, on by default on Windows Server: HTTP 5985 with NTLM sign-in and every message encrypted, so the password isn't sent; or HTTPS 5986, whose certificate is trusted on the first read and checked after), or over SSH where OpenSSH is installed. The account needs to be in Remote Management Users or Administrators on the server. Lists installed programs, as in Settings › Apps (machine-wide and the signed-in account's, without hidden components and updates), and installed Windows Server roles.
 - **The system:** host name (and domain on Windows), kernel or build, architecture, processors, memory and uptime.
 - **What changed** since the read before: items added, removed or with a new version.
 

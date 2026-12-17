@@ -29,29 +29,22 @@ type sessionDTO struct {
 	Seconds    int64      `db:"seconds" json:"seconds"`
 	BytesIn    int64      `db:"bytes_in" json:"bytesIn"`
 	BytesOut   int64      `db:"bytes_out" json:"bytesOut"`
-	// Who it is, from Microsoft Intune and Entra ID, and DF-Atlas.
-	PersonName string  `db:"person_name" json:"personName"`
-	Department string  `db:"department" json:"department"`
-	Devices    int64   `db:"devices" json:"devices"`
-	Compliant  *bool   `db:"compliant" json:"compliant"`
-	Account    *string `db:"account" json:"account"`
-	Segment    *string `db:"segment" json:"segment"`
+	// The DF-Atlas account with the same sign-in name, if any, and the VPN
+	// segment that holds the tunnel address.
+	Account *string `db:"account" json:"account"`
+	Segment *string `db:"segment" json:"segment"`
 }
 
-// sessionFrom joins each session to its person's Intune devices (by sign-in
-// name), their DF-Atlas account and the VPN segment holding its address.
+// sessionFrom keeps each session as the firewall gave it, with the DF-Atlas
+// account of the same sign-in name and the VPN segment holding its address.
 const sessionFrom = ` FROM vpn_sessions v
-	LEFT JOIN LATERAL (SELECT max(NULLIF(s.intune_user_name, '')) AS name, max(NULLIF(s.intune_department, '')) AS dep,
-		count(DISTINCT NULLIF(s.intune_device, '')) AS devices, bool_and(s.intune_compliance = 'compliant') AS compliant
-		FROM sightings s WHERE s.intune_user <> '' AND ` + personMatch + `) p ON true
 	LEFT JOIN LATERAL (SELECT email, display_name FROM users WHERE lower(email) = ` + userKey + ` ORDER BY is_active DESC, last_login_at DESC NULLS LAST LIMIT 1) u ON true
 	LEFT JOIN segments g ON v.tunnel_ip <<= g.network`
 
 const sessionColumns = `SELECT v.id::text AS id, v.username, v.kind, v.tunnel, host(v.remote_ip) AS remote_ip, host(v.tunnel_ip) AS tunnel_ip,
 	v.started_at, v.last_seen_at, v.ended_at, ` + activeSQL + ` AS active,
 	GREATEST(0, extract(epoch FROM CASE WHEN ` + activeSQL + ` THEN now() ELSE COALESCE(v.ended_at, v.last_seen_at) END - v.started_at))::bigint AS seconds,
-	v.bytes_in, v.bytes_out, COALESCE(p.name, NULLIF(u.display_name, ''), '') AS person_name, COALESCE(p.dep, '') AS department,
-	COALESCE(p.devices, 0) AS devices, p.compliant, u.email AS account, g.name AS segment`
+	v.bytes_in, v.bytes_out, u.email AS account, g.name AS segment`
 
 // filter reads the list's filters: free text (user, name, either address,
 // tunnel), status, kind, one person, and a date range in Sri Lanka time.
@@ -60,7 +53,7 @@ func filter(c *gin.Context) (db.Where, error) {
 	var v validate.V
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		w.Add(`(v.username ILIKE ? ESCAPE '\' OR host(v.remote_ip) ILIKE ? ESCAPE '\' OR host(v.tunnel_ip) ILIKE ? ESCAPE '\'
-			OR v.tunnel ILIKE ? ESCAPE '\' OR p.name ILIKE ? ESCAPE '\' OR p.dep ILIKE ? ESCAPE '\')`, db.Contains(q))
+			OR v.tunnel ILIKE ? ESCAPE '\')`, db.Contains(q))
 	}
 	if u := strings.TrimSpace(c.Query("user")); u != "" {
 		w.Add("lower(v.username) = lower(?)", u)
@@ -122,8 +115,8 @@ func (h *Handler) export(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := tabular.NewWriter(format, "VPN sessions", []string{"user", "name", "department", "vpn", "tunnel", "from", "tunnelAddress",
-		"connected", "disconnected", "minutes", "bytesIn", "bytesOut", "intuneDevices"})
+	out, err := tabular.NewWriter(format, "VPN sessions", []string{"user", "vpn", "tunnel", "from", "tunnelAddress",
+		"connected", "disconnected", "minutes", "bytesIn", "bytesOut"})
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -133,8 +126,8 @@ func (h *Handler) export(c *gin.Context) {
 		if !s.Active {
 			ended = s.LastSeenAt.Format(time.RFC3339)
 		}
-		_ = out.Write([]string{s.User, s.PersonName, s.Department, s.Kind, s.Tunnel, deref(s.From), deref(s.TunnelIP), s.StartedAt.Format(time.RFC3339), ended,
-			strconv.FormatInt(s.Seconds/60, 10), strconv.FormatInt(s.BytesIn, 10), strconv.FormatInt(s.BytesOut, 10), strconv.FormatInt(s.Devices, 10)})
+		_ = out.Write([]string{s.User, s.Kind, s.Tunnel, deref(s.From), deref(s.TunnelIP), s.StartedAt.Format(time.RFC3339), ended,
+			strconv.FormatInt(s.Seconds/60, 10), strconv.FormatInt(s.BytesIn, 10), strconv.FormatInt(s.BytesOut, 10)})
 	}
 	data, err := out.Bytes()
 	if err == nil {

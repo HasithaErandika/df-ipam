@@ -281,6 +281,11 @@ paths:
       description: "Permission: inventory:view."
       parameters: [{ name: format, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string } }, { name: from, in: query, schema: { type: string } }, { name: to, in: query, schema: { type: string } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /vpn/read:
+    post:
+      summary: "Read the FortiGate's VPN lists now and update the history (GET requests to the firewall only), at most every 30 seconds"
+      description: "Permission: inventory:view."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /vpn/person:
     get:
       summary: "One VPN user: name and department from Intune and Entra ID, DF-Atlas account, Intune devices with where Discovery last saw each, 30-day use, public addresses used and recent sessions"

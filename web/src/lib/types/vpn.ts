@@ -4,7 +4,6 @@ export interface VPNSession {
   from: string | null; tunnelIp: string | null
   startedAt: string; lastSeenAt: string; endedAt: string | null; active: boolean; seconds: number
   bytesIn: number; bytesOut: number
-  personName: string; department: string; devices: number; compliant: boolean | null
   account: string | null; segment: string | null
 }
 
@@ -15,15 +14,9 @@ export interface VPNSummary {
   reader: { lastRun: string | null; lastOk: string | null; error: string; open: number }
 }
 
-export interface VPNPersonDevice {
-  device: string; maker: string; model: string; os: string; serial: string; compliance: string; encrypted: boolean | null
-  lastSync: string | null; ip: string; mac: string | null; lastSeen: string; segment: string | null; deviceId: string | null; status: string | null
-}
-
 export interface VPNPerson {
-  user: string; personName: string; department: string
+  user: string
   account: { email: string; displayName: string; active: boolean; lastLoginAt: string | null } | null
-  devices: VPNPersonDevice[]
   stats: { sessions30d: number; hours30d: number; addresses30d: number; lastConnected: string | null; firstSeen: string | null }
   recent: VPNSession[]
   addresses: { ip: string; sessions: number; lastAt: string }[]

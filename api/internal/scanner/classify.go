@@ -55,7 +55,7 @@ func classify(x *sighting, serverSeg bool) {
 		x.kind = kindApple
 	case hasAny(p, []int{8008, 8009}):
 		x.kind = kindMedia
-	case windows && (windowsServer(x.windows.build) || slices.Contains(p, 5985) || (serverSeg && hasAny(p, []int{3389, 445}))):
+	case windows && (windowsServer(x.windows.build) || hasAny(p, []int{5985, 5986}) || (serverSeg && hasAny(p, []int{3389, 445}))):
 		x.kind = kindWinServer
 	case !windows && slices.Contains(p, 22) && (serverSeg || hasAny(p, servicePorts)):
 		x.kind = kindLinux

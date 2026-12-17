@@ -24,6 +24,8 @@ type input struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 	Port     int    `json:"port"`
+	// Method is ssh (the default), winrm or winrm-https.
+	Method string `json:"method"`
 	// TrustNewKey accepts a host key that differs from the one trusted
 	// before, after the person checked the server was rebuilt.
 	TrustNewKey bool `json:"trustNewKey"`
@@ -32,10 +34,14 @@ type input struct {
 func (in *input) validate() error {
 	var v validate.V
 	v.Text("username", &in.Username, 64, true, "Username")
-	if in.Port == 0 {
-		in.Port = 22
+	if in.Method == "" {
+		in.Method = sshinv.MethodSSH
 	}
-	v.IntRange("port", &in.Port, 1, 65535, "SSH port")
+	v.OneOf("method", in.Method, []string{sshinv.MethodSSH, sshinv.MethodWinRM, sshinv.MethodWinRMHTTPS}, "Method")
+	if in.Port == 0 {
+		in.Port = map[string]int{sshinv.MethodSSH: 22, sshinv.MethodWinRM: 5985, sshinv.MethodWinRMHTTPS: 5986}[in.Method]
+	}
+	v.IntRange("port", &in.Port, 1, 65535, "Port")
 	switch {
 	case in.Password == "":
 		v.Add("password", "Password is required.")
@@ -48,8 +54,8 @@ func (in *input) validate() error {
 var (
 	errBusy    = httpx.NewError(http.StatusTooManyRequests, "SOFTWARE_READ_BUSY", "Several software reads are running. Try again in a minute.")
 	errAuth    = httpx.NewError(http.StatusUnprocessableEntity, "SSH_AUTH_FAILED", "The server refused that username or password.")
-	errReach   = httpx.NewError(http.StatusBadGateway, "SSH_UNREACHABLE", "SSH didn't answer on that port. Check the port, and that the server lets DF-Atlas connect.")
-	errUnknown = httpx.NewError(http.StatusBadGateway, "SSH_FAILED", "The software couldn't be read over SSH.")
+	errReach   = httpx.NewError(http.StatusBadGateway, "SSH_UNREACHABLE", "The server didn't answer on that port. Check the method and port (SSH 22, WinRM 5985 or 5986), and that its firewall lets DF-Atlas connect.")
+	errUnknown = httpx.NewError(http.StatusBadGateway, "SSH_FAILED", "The software couldn't be read.")
 )
 
 var sources = map[string]bool{"dpkg": true, "rpm": true, "apk": true, "windows": true}
@@ -81,10 +87,10 @@ func (h *Handler) read(c *gin.Context) {
 		return
 	}
 	trusted := t.hostKey
-	if in.TrustNewKey {
-		trusted = ""
+	if in.TrustNewKey || t.method != in.Method {
+		trusted = "" // a new key, or another way in: an SSH key and a certificate can't be compared
 	}
-	inv, err := sshinv.Read(c, t.ip, sshinv.Login{User: in.Username, Password: in.Password, Port: in.Port, TrustedKey: trusted})
+	inv, err := sshinv.Read(c, t.ip, sshinv.Login{User: in.Username, Password: in.Password, Port: in.Port, TrustedKey: trusted, Method: in.Method})
 	in.Password = ""
 	if err != nil {
 		h.failed(c, id, in, err)
@@ -107,7 +113,7 @@ func (h *Handler) failed(c *gin.Context, id string, in input, err error) {
 	out := errUnknown
 	switch {
 	case errors.As(err, &changed):
-		out = httpx.NewError(http.StatusConflict, "SSH_HOST_KEY_CHANGED", "This server's SSH key isn't the one trusted before (was "+changed.Trusted+
+		out = httpx.NewError(http.StatusConflict, "SSH_HOST_KEY_CHANGED", "This server's key or certificate isn't the one trusted before (was "+changed.Trusted+
 			", now "+changed.Offered+"). Another machine may be answering at this address. If the server was rebuilt, read again and trust the new key.")
 	case errors.Is(err, sshinv.ErrAuth):
 		out = errAuth
@@ -118,7 +124,7 @@ func (h *Handler) failed(c *gin.Context, id string, in input, err error) {
 	}
 	if aerr := db.InTx(c, h.conn, func(tx pgx.Tx) error {
 		return audit.Write(c, tx, audit.Entry{ActorID: auth.Current(c).UserID, Action: "software_read_failed", ObjectType: "ip_address", ObjectID: id,
-			New: gin.H{"sshUser": in.Username, "sshPort": in.Port, "reason": out.Code}})
+			New: gin.H{"user": in.Username, "method": in.Method, "port": in.Port, "reason": out.Code}})
 	}); aerr != nil {
 		slog.ErrorContext(c, "auditing a failed software read failed", "error", aerr)
 	}

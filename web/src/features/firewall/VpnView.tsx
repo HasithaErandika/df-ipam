@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, RefreshCw } from 'lucide-react'
 import { Button, Card, DataTable, FilterBar, Notice, SearchInput, Segmented, Select } from '../../components/ui'
-import { download, get } from '../../lib/api'
+import { download, get, post } from '../../lib/api'
 import { useDialogParam } from '../../lib/dialogParam'
 import { formatAgo, formatCount } from '../../lib/format'
 import { useFilters, usePagedList } from '../../lib/listing'
@@ -34,11 +34,16 @@ export function VpnView() {
   const filters = { q: f.values.q, status: f.values.status, kind: f.values.kind, from: f.values.period ? daysAgo(Number(f.values.period)) : '' }
   const list = usePagedList<VPNSession>('/vpn/sessions', filters, { refetchInterval: 60_000 })
   const s = summary.data
+  const qc = useQueryClient()
+  const readNow = useMutation({
+    mutationFn: () => post('/vpn/read'), meta: { success: 'Read the VPN sessions from the FortiGate.' },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['/vpn/sessions'] }); void qc.invalidateQueries({ queryKey: ['/vpn/summary'] }) },
+  })
   const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString()
   return (
     <div className="space-y-4">
       {s && !s.reader.lastRun && !s.oldest && <Notice tone="neutral">The history starts once the FortiGate is connected and its scheduled read is on (System › FortiGate). Sessions are then read every {s.everyMinutes} minutes.</Notice>}
-      {s?.reader.error && <Notice tone="danger">The last VPN read failed: {s.reader.error}. Sessions stay as they were until a read works again.</Notice>}
+      {s?.reader.error && <Notice tone="danger">The last VPN read failed: {s.reader.error}. Sessions stay as they were until a read works again. <button type="button" className="cursor-pointer font-medium underline" onClick={() => readNow.mutate()}>Retry now</button></Notice>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Tile label="Connected now" value={s ? formatCount(s.active) : '—'} hint={s ? `${s.activeSsl} SSL · ${s.activeIpsec} IPsec` : 'Loading…'} />
         <Tile label="People today" value={s ? formatCount(s.peopleToday) : '—'} hint={s ? `${formatCount(s.sessionsToday)} sessions since midnight` : ''} />
@@ -46,10 +51,13 @@ export function VpnView() {
         <Tile label="Average session" value={s ? `${Math.round(s.avgMinutes7d)} min` : '—'} hint="Ended sessions, last 7 days" />
         <Tile label="Last read" value={s?.reader.lastOk ? formatAgo(s.reader.lastOk) : '—'} hint={s ? `Every ${s.everyMinutes} min, ended within that` : ''} />
       </div>
-      <Card title="Sessions" subtitle="Connected first, then the newest. Select a person for their Intune devices and history."
-        action={<Button onClick={() => void download(`/vpn/sessions/export?format=xlsx${qs ? `&${qs}` : ''}`, 'vpn-sessions.xlsx')}><Download size={14} aria-hidden />Export</Button>}>
+      <Card title="Sessions" subtitle="User names as the FortiGate gives them. Connected first, then the newest. Select a user for their history."
+        action={<div className="flex gap-2">
+          <Button busy={readNow.isPending} onClick={() => readNow.mutate()}><RefreshCw size={14} aria-hidden />Read now</Button>
+          <Button onClick={() => void download(`/vpn/sessions/export?format=xlsx${qs ? `&${qs}` : ''}`, 'vpn-sessions.xlsx')}><Download size={14} aria-hidden />Export</Button>
+        </div>}>
         <FilterBar active={f.active} onClear={f.clear}>
-          <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Person, department, public or tunnel address, tunnel" className="w-80 max-sm:w-full" />
+          <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="User, public or tunnel address, tunnel" className="w-80 max-sm:w-full" />
           <Segmented label="Status" value={f.values.status} onChange={(v) => f.set('status', v)}
             options={[{ value: '', text: 'All' }, { value: 'active', text: 'Connected' }, { value: 'ended', text: 'Ended' }]} />
           <Segmented label="VPN" value={f.values.kind} onChange={(v) => f.set('kind', v)}

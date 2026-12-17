@@ -26,7 +26,11 @@ export const ifaceColumns: Column<Iface>[] = [
 ]
 
 export const tunnelColumns: Column<Tunnel>[] = [
-  { key: 'name', header: 'Tunnel', cell: (t) => <div><div className="font-medium text-ink">{t.name}</div>{t.comments && <div className="text-[12px] text-ink-3">{t.comments}</div>}</div> },
+  { key: 'name', header: 'Tunnel', cell: (t) => <div><div className="font-medium break-all text-ink">{t.name}</div>{t.comments && <div className="text-[12px] text-ink-3">{t.comments}</div>}</div> },
+  { key: 'type', header: 'Type', cell: (t) => (t.dialUp
+    ? <Stack main="Dial-up" sub={t.parent ? `of ${t.parent}` : undefined} />
+    : 'Site-to-site') },
+  { key: 'user', header: 'User', hideBelow: 'md', cell: (t) => (t.user ? <span className="break-all">{t.user}</span> : none) },
   { key: 'status', header: 'Status', cell: (t) => {
     const s = tunnelState(t)
     return <StateBadge tone={s === 'down' ? 'danger' : s === 'partly' ? 'warn' : 'ok'} title={`${t.phaseUp} of ${t.phases} phase 2 selectors up`}>{s === 'down' ? 'Down' : s === 'partly' ? `Partly up (${t.phaseUp}/${t.phases})` : 'Up'}</StateBadge>
@@ -34,14 +38,15 @@ export const tunnelColumns: Column<Tunnel>[] = [
   { key: 'gw', header: 'Remote gateway', hideBelow: 'md', cell: (t) => (t.gateway ? mono(t.gateway) : none) },
   { key: 'in', header: 'In', cell: (t) => <RateCell bps={t.rxBps} /> },
   { key: 'out', header: 'Out', cell: (t) => <RateCell bps={t.txBps} /> },
+  { key: 'total', header: 'Total', hideBelow: 'xl', className: 'tabular-nums whitespace-nowrap', cell: (t) => (t.inBytes || t.outBytes ? <Stack main={`in ${formatBytes(t.inBytes)}`} sub={`out ${formatBytes(t.outBytes)}`} /> : none) },
   { key: 'link', header: 'Network link', hideBelow: 'lg', cell: (t) => <LinkCell link={t.link} /> },
 ]
 
 /** People connected now: who, from where to which address, for how long and how much. */
 export const vpnColumns: Column<VPNUser>[] = [
-  { key: 'user', header: 'Person', cell: (u) => (u.user
+  { key: 'user', header: 'User', cell: (u) => (u.user
     ? <Link className="font-medium text-ink hover:text-accent hover:underline" to={`/firewall/vpn?person=${encodeURIComponent(u.user)}`} title="Their Intune devices and VPN history">{u.user}</Link>
-    : <span className="text-ink-3">No user</span>) },
+    : <span className="text-ink-3" title="The firewall lists this connection without a user name">No user name</span>) },
   { key: 'path', header: 'From → to', cell: (u) => <Stack main={<FromTo from={u.from || null} to={u.tunnelIp || null} />} sub={vpnKind(u.kind, u.tunnel)} /> },
   { key: 'since', header: 'Connected for', hideBelow: 'md', className: 'whitespace-nowrap',
     cell: (u) => (u.connectedAt ? <Stack main={formatDuration(secondsSince(u.connectedAt))} sub={`since ${formatDateTime(u.connectedAt)}`} /> : u.since || none) },

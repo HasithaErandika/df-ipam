@@ -87,7 +87,7 @@ export function LiveView() {
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <UpTile label="WAN lines" up={wans.filter((i) => i.up).length} total={wans.length} hint="Internet and leased lines" />
-        <UpTile label="IPsec tunnels" up={tunnelsUp} total={v.tunnels.length} hint={v.dialUps ? `Site-to-site · ${v.dialUps} dial-up users apart` : 'Site-to-site'} />
+        <UpTile label="IPsec tunnels" up={tunnelsUp} total={v.tunnels.length} hint={`${v.tunnels.length - v.dialUps} site-to-site · ${v.dialUps} dial-up`} />
         <Link to="/firewall/vpn" className="rounded-md border border-line bg-surface px-4 py-3 hover:border-accent" title="Open the VPN history">
           <div className="text-[12px] font-medium text-ink-3">VPN users</div>
           <div className="mt-1 text-[22px] leading-none font-semibold text-ink tabular-nums">{formatCount(v.vpnUsers.length)}</div>
@@ -101,21 +101,22 @@ export function LiveView() {
           <div className="mt-1.5 text-[12px] text-ink-3">Open connections</div>
         </div>
       </div>
-      {v.problems.length > 0 && <Notice tone="warn">Not everything could be read: {v.problems.join(' · ')}. A refused read (401 or 403) means the API token's admin profile can't read that part; other answers are the firewall's.</Notice>}
+      {v.problems.length > 0 && <Notice tone="warn">Not everything could be read: {v.problems.join(' · ')}. A refused read (401 or 403) means the API token's admin profile can't read that part; other answers are the firewall's.{' '}
+        <button type="button" className="cursor-pointer font-medium underline" onClick={() => void q.refetch()}>Read again</button></Notice>}
       <section className="space-y-2">
         <h3 className="text-[13px] font-semibold text-ink">WAN lines <span className="font-normal text-ink-3">· download is what the firewall receives; bars and the dashed line are the line's bandwidth</span></h3>
         {wans.length
           ? <div className="grid gap-3 lg:grid-cols-2">{wans.map((i) => <WanCard key={i.name} i={i} samples={history[i.name] ?? []} />)}</div>
           : <Card><EmptyState title="No WAN interfaces" body="The firewall reports no interface with the WAN role, and none is recorded as a network link." /></Card>}
       </section>
-      <Card title="Site-to-site IPsec tunnels" subtitle={v.tunnels.length ? `${tunnelsUp} of ${v.tunnels.length} up · down ones first${v.dialUps ? ` · ${v.dialUps} dial-up connections are listed under VPN users` : ''}` : undefined}>
-        <LiveTable rows={tunnels} columns={tunnelColumns} rowKey={(t) => t.name} prefix="tun" query={q} empty="No site-to-site IPsec tunnels on this firewall"
-          search={(t) => `${t.name} ${t.gateway} ${t.comments} ${t.link?.name ?? ''}`} placeholder="Tunnel, gateway or link" />
+      <Card title="IPsec tunnels" subtitle={v.tunnels.length ? `Every tunnel as the firewall lists it: ${tunnelsUp} of ${v.tunnels.length} up · ${v.tunnels.length - v.dialUps} site-to-site, ${v.dialUps} dial-up · down ones first` : undefined}>
+        <LiveTable rows={tunnels} columns={tunnelColumns} rowKey={(t) => t.name} prefix="tun" query={q} empty="No IPsec tunnels on this firewall"
+          search={(t) => `${t.name} ${t.user} ${t.parent} ${t.gateway} ${t.comments} ${t.link?.name ?? ''}`} placeholder="Tunnel, user, gateway or link" />
       </Card>
       <Card title="VPN users connected now" subtitle={`${v.vpnUsers.length} over SSL or dial-up IPsec · from their public address to the tunnel address they were given`}
-        action={<Link to="/firewall/vpn" className="text-[12.5px] font-medium text-accent hover:underline">History and Intune devices ›</Link>}>
+        action={<Link to="/firewall/vpn" className="text-[12.5px] font-medium text-accent hover:underline">Session history ›</Link>}>
         <LiveTable rows={v.vpnUsers} columns={vpnColumns} rowKey={(u) => `${u.kind}|${u.user}|${u.from}|${u.tunnelIp}`} prefix="vpn" query={q} empty="Nobody is connected over VPN"
-          search={(u) => `${u.user} ${u.from} ${u.tunnelIp} ${u.tunnel}`} placeholder="Person or address" />
+          search={(u) => `${u.user} ${u.from} ${u.tunnelIp} ${u.tunnel}`} placeholder="User or address" />
       </Card>
       <Card title="Other interfaces" subtitle={`${others.length} LAN, DMZ, VLAN and management interfaces`}
         action={<Switch id="fw-all" checked={all} onChange={setAll} label="Show" />}>

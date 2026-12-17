@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { Badge, none, StateBadge, Stack, type Column } from '../../components/ui'
+import { none, StateBadge, Stack, type Column } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 import type { VPNSession } from '../../lib/types'
 import { formatBytes, formatDuration } from './format'
@@ -20,18 +20,17 @@ export function FromTo({ from, to }: { from: string | null; to: string | null })
   )
 }
 
-/** The user, with their name and department from Intune when known. */
-export function Person({ user, name, department, onOpen }: { user: string; name?: string; department?: string; onOpen?: () => void }) {
-  const main = onOpen
-    ? <button type="button" onClick={onOpen} className="cursor-pointer text-left font-medium text-ink hover:text-accent hover:underline">{name || user || '—'}</button>
-    : <span className="font-medium text-ink">{name || user || '—'}</span>
-  const sub = [name ? user : '', department].filter(Boolean).join(' · ')
-  return <Stack main={main} sub={sub || undefined} />
+/** The user name exactly as the firewall gives it. */
+export function Person({ user, onOpen }: { user: string; onOpen?: () => void }) {
+  if (!user) return <span className="text-ink-3" title="The firewall lists this connection without a user name">No user name</span>
+  return onOpen
+    ? <button type="button" onClick={onOpen} className="cursor-pointer text-left font-medium break-all text-ink hover:text-accent hover:underline">{user}</button>
+    : <span className="font-medium break-all text-ink">{user}</span>
 }
 
 export function sessionColumns(open: (user: string) => void): Column<VPNSession>[] {
   return [
-    { key: 'user', header: 'Person', cell: (s) => <Person user={s.user} name={s.personName} department={s.department} onOpen={() => open(s.user)} /> },
+    { key: 'user', header: 'User', cell: (s) => <Person user={s.user} onOpen={s.user ? () => open(s.user) : undefined} /> },
     { key: 'status', header: 'Status', cell: (s) => (s.active
       ? <StateBadge tone="ok" title={`Listed by the firewall at ${formatDateTime(s.lastSeenAt)}`}>Connected</StateBadge>
       : <StateBadge tone="neutral" title="Ended: the firewall no longer lists it">Ended</StateBadge>) },
@@ -41,8 +40,5 @@ export function sessionColumns(open: (user: string) => void): Column<VPNSession>
     { key: 'length', header: 'Length', hideBelow: 'lg', className: 'tabular-nums whitespace-nowrap', cell: (s) => formatDuration(s.seconds) },
     { key: 'traffic', header: 'Traffic', hideBelow: 'xl', className: 'tabular-nums whitespace-nowrap',
       cell: (s) => (s.bytesIn || s.bytesOut ? <Stack main={`↓ ${formatBytes(s.bytesOut)}`} sub={`↑ ${formatBytes(s.bytesIn)}`} /> : none) },
-    { key: 'devices', header: 'Intune', hideBelow: 'lg', cell: (s) => (s.devices
-      ? <Badge tone={s.compliant === false ? 'warn' : 'ok'}>{s.devices} device{s.devices === 1 ? '' : 's'}{s.compliant === false ? ' · not all compliant' : ''}</Badge>
-      : <span className="text-[12px] text-ink-3">Not in Intune</span>) },
   ]
 }

@@ -64,7 +64,7 @@ func (c *Client) get(ctx context.Context, path string, out any) error {
 	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
 		return errors.New("the FortiGate refused the API token: check it and its trusted hosts")
 	case res.StatusCode == http.StatusNotFound:
-		return fmt.Errorf("this FortiOS version has no %s endpoint", path)
+		return fmt.Errorf("%w: %s", ErrNoEndpoint, path)
 	case res.StatusCode != http.StatusOK:
 		return fmt.Errorf("the FortiGate answered %d for %s", res.StatusCode, path)
 	}
@@ -78,6 +78,22 @@ func (c *Client) get(ctx context.Context, path string, out any) error {
 		return nil
 	}
 	return json.Unmarshal(envelope.Results, out)
+}
+
+// ErrNoEndpoint is a 404: this FortiOS version doesn't have the endpoint.
+var ErrNoEndpoint = errors.New("this FortiOS version has no such endpoint")
+
+// getFirst reads the first of paths the firewall has: FortiOS moves some
+// monitor endpoints between versions. A 404 tries the next; any other answer
+// is final.
+func (c *Client) getFirst(ctx context.Context, out any, paths ...string) error {
+	var err error
+	for _, p := range paths {
+		if err = c.get(ctx, p, out); !errors.Is(err, ErrNoEndpoint) {
+			return err
+		}
+	}
+	return err
 }
 
 // unwrap keeps network errors short and free of the request URL.

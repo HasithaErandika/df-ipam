@@ -10,7 +10,7 @@ export interface SoftwareChanges {
 /** A server's last software read. */
 export interface SoftwareRead {
   os: string; source: string; packages: SoftwareItem[]; packageCount: number
-  sshUser: string; sshPort: number; hostKey: string; readAt: string; readBy: string
+  sshUser: string; sshPort: number; method: ReadMethod; hostKey: string; readAt: string; readBy: string
   facts: Partial<Record<'os' | 'kernel' | 'arch' | 'hostname' | 'domain' | 'cpus' | 'memoryMb' | 'uptimeSeconds', string>>
   changes: SoftwareChanges
 }
@@ -18,8 +18,8 @@ export interface SoftwareRead {
 /** A server that can be read, with its last read. */
 export interface SoftwareServer {
   id: string; ip: string; name: string; segment: string; environment: string | null; environmentColour: string | null; platform: string
-  hostname: string; deviceKind: string; sshOpen: boolean | null; lastSeen: string | null
-  os: string | null; packageCount: number | null; readAt: string | null; readBy: string | null; sshUser: string | null; sshPort: number | null
+  hostname: string; deviceKind: string; sshOpen: boolean | null; winrmOpen: boolean | null; lastSeen: string | null
+  os: string | null; packageCount: number | null; readAt: string | null; readBy: string | null; sshUser: string | null; sshPort: number | null; method: ReadMethod | null
   added: number; removed: number; changed: number
 }
 
@@ -27,3 +27,6 @@ export interface SoftwareSummary { servers: number; read: number; stale: number;
 
 /** One package found on one server. */
 export interface SoftwareHit { name: string; version: string; publisher: string; kind: SoftwareKind | ''; id: string; ip: string; server: string; os: string; readAt: string }
+
+/** How a server is reached: SSH (Linux, or Windows with OpenSSH), or WinRM for Windows without OpenSSH. */
+export type ReadMethod = 'ssh' | 'winrm' | 'winrm-https'

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { ApiError, get, post } from '../../lib/api'
-import { Button, Details, ErrorState, Field, FormError, Input, Notice, SkeletonRows } from '../../components/ui'
+import { Button, ErrorState, Select, Field, FormError, Input, Notice, SkeletonRows } from '../../components/ui'
 import { Link } from 'react-router'
 import type { SoftwareRead } from '../../lib/types'
-import { Section, when } from '../shared/DetailParts'
-import { sourceNames } from '../software/kinds'
+import { Section } from '../shared/DetailParts'
+import { SoftwareReport } from '../software/SoftwareReport'
+import { methods, sourceNames } from '../software/kinds'
 
 type Software = SoftwareRead
 
@@ -20,12 +21,17 @@ function changeText(s: Software): string {
 /** The username and password are kept only in this form, sent for one read, then cleared. */
 function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onDone: () => void }) {
   const qc = useQueryClient()
-  const [form, setForm] = useState({ username: last?.sshUser ?? '', password: '', port: String(last?.sshPort ?? 22) })
+  const [form, setForm] = useState({ username: last?.sshUser ?? '', password: '', port: String(last?.sshPort ?? 22), method: last?.method ?? 'ssh' })
   const read = useMutation({
-    mutationFn: (trustNewKey: boolean) => post<Software>(`/ip-addresses/${id}/software`, { username: form.username, password: form.password, port: Number(form.port), trustNewKey }),
+    mutationFn: (trustNewKey: boolean) => post<Software>(`/ip-addresses/${id}/software`, { username: form.username, password: form.password, port: Number(form.port), method: form.method, trustNewKey }),
     meta: { inlineError: true, success: (_trust: boolean, s: Software) => `Read ${s.packageCount} installed item${s.packageCount === 1 ? '' : 's'}.` },
     onSettled: () => setForm((f) => ({ ...f, password: '' })),
-    onSuccess: (s) => { qc.setQueryData(['/ip-addresses', id, 'software'], s); onDone() },
+    onSuccess: (s) => {
+      qc.setQueryData(['/ip-addresses', id, 'software'], s)
+      void qc.invalidateQueries({ queryKey: ['/software/servers'] })
+      void qc.invalidateQueries({ queryKey: ['/software/summary'] })
+      onDone()
+    },
   })
   const keyChanged = read.error instanceof ApiError && read.error.code === 'SSH_HOST_KEY_CHANGED'
   const port = Number(form.port)
@@ -33,7 +39,13 @@ function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onD
   const submit = (e: FormEvent) => { e.preventDefault(); if (ok) read.mutate(false) }
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border border-line p-3" autoComplete="off">
-      <p className="text-[12.5px] text-ink-2">Signs in over SSH and lists installed programs, packages and roles with read-only commands. The password is used for this read only: it is never stored.</p>
+      <p className="text-[12.5px] text-ink-2">Signs in and lists installed programs, packages and roles with read-only commands. The password is used for this read only: it is never stored.</p>
+      <Field label="How to connect" htmlFor="sw-method" hint={methods.find((m) => m.value === form.method)?.hint}>
+        <Select id="sw-method" value={form.method} onChange={(e) => {
+          const m = methods.find((x) => x.value === e.target.value)!
+          setForm((f) => ({ ...f, method: m.value, port: String(m.port) }))
+        }}>{methods.map((m) => <option key={m.value} value={m.value}>{m.text} (port {m.port})</option>)}</Select>
+      </Field>
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_90px]">
         <Field label="Username" htmlFor="sw-user"><Input id="sw-user" value={form.username} autoComplete="off" onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} /></Field>
         <Field label="Password" htmlFor="sw-pass"><Input id="sw-pass" type="password" value={form.password} autoComplete="new-password" onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} /></Field>
@@ -62,18 +74,14 @@ export function SoftwareSection({ id, canEdit }: { id: string; canEdit: boolean 
       {q.isPending ? <SkeletonRows rows={2} />
         : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         : <>
-            {s ? <>
-              <Details items={[
-                ['Operating system', s.os || 'Not reported'],
-                ['Installed', `${s.packageCount} items · ${sourceNames[s.source] ?? 'no package manager found'}`],
-                ['Read', <span key="r">{when(s.readAt)}{s.readBy ? ` by ${s.readBy}` : ''}, as {s.sshUser}</span>],
-                ['Changed since the read before', changeText(s)],
-              ]} />
-              <Link className="mt-2 inline-block text-[13px] font-medium text-accent hover:underline" to={`/software?server=${id}`}>Open the full list, system details and changes ›</Link>
-            </> : <p className="text-[13px] text-ink-2">Not read yet.{canEdit ? ' Read it over SSH with an account on the server.' : ''}</p>}
             {canEdit && (reading
-              ? <div className="mt-3"><ReadForm id={id} last={s} onDone={() => setReading(false)} /></div>
-              : <Button className="mt-3" onClick={() => setReading(true)}>{s ? 'Read again' : 'Read software over SSH'}</Button>)}
+              ? <div className="mb-4"><ReadForm id={id} last={s} onDone={() => setReading(false)} /></div>
+              : <Button className="mb-4" onClick={() => setReading(true)}>{s ? 'Read again' : 'Read software over SSH'}</Button>)}
+            {s ? <>
+              <p className="mb-3 text-[12.5px] text-ink-2">{s.packageCount} items from {sourceNames[s.source] ?? 'no package manager'} · changed since the read before: {changeText(s)} ·{' '}
+                <Link className="font-medium text-accent hover:underline" to={`/software?server=${id}`}>Open on the Software page</Link></p>
+              <SoftwareReport s={s} prefix="sw" />
+            </> : <p className="text-[13px] text-ink-2">Not read yet.{canEdit ? ' Read it over SSH with an account on the server.' : ''}</p>}
           </>}
     </Section>
   )
