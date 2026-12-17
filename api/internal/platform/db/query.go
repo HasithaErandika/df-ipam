@@ -44,7 +44,7 @@ func (w *Where) SQL() string {
 	return " WHERE " + strings.Join(w.parts, " AND ")
 }
 
-// SeenWindow is "seen recently" in SQL: answered within two scan intervals, at
+// SeenWindow is "seen recently" in SQL: answered within two user-network scan intervals, at
 // least 10 minutes (the seen_window() function, migration 000014). Wrapped in a
 // subquery so it is worked out once per query, not once per row.
 const SeenWindow = "(SELECT seen_window())"

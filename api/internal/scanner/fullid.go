@@ -21,7 +21,7 @@ const manualFullEvery = 15 * time.Minute
 const DefaultScanInterval = 15 * time.Minute
 
 // DefaultServerScanInterval is the server-network scan interval when the setting is missing.
-const DefaultServerScanInterval = 10 * time.Minute
+const DefaultServerScanInterval = 24 * time.Hour
 
 // defaultCheckInterval is the server check interval when the setting is missing.
 const defaultCheckInterval = 5 * time.Minute

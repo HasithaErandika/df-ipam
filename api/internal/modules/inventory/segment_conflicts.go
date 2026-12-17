@@ -18,10 +18,10 @@ func segmentConflicts(c *gin.Context, tx pgx.Tx, id string, in segmentInput) err
 	var inPool int
 	var atGateway string
 	err := tx.QueryRow(c, `SELECT
-			(SELECT count(*) FROM ip_addresses a WHERE a.segment_id = $1::uuid AND NULLIF($2, '') IS NOT NULL
-				AND a.ip BETWEEN $2::inet AND $3::inet),
-			COALESCE((SELECT host(a.ip) FROM ip_addresses a WHERE a.segment_id = $1::uuid AND NULLIF($4, '') IS NOT NULL
-				AND a.ip = $4::inet AND a.ip_type <> 'network'), '')`,
+			(SELECT count(*) FROM ip_addresses a WHERE a.segment_id = $1::uuid
+				AND a.ip BETWEEN NULLIF($2::text, '')::inet AND NULLIF($3::text, '')::inet),
+			COALESCE((SELECT host(a.ip) FROM ip_addresses a WHERE a.segment_id = $1::uuid
+				AND a.ip = NULLIF($4::text, '')::inet AND a.ip_type <> 'network'), '')`,
 		id, in.DHCPStart, in.DHCPEnd, in.Gateway).Scan(&inPool, &atGateway)
 	if err != nil {
 		return err

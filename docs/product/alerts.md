@@ -6,7 +6,7 @@ After every scan, server check, FortiGate read and switch read, and every few mi
 
 ## Rules
 
-"Recent" means seen within two of the longer scan interval, user or server networks (at least 10 minutes; 30 with the defaults).
+"Recent" means seen within two user-network scan intervals (at least 10 minutes; 30 with the default).
 
 | Alert | When | Severity |
 | --- | --- | --- |

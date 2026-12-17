@@ -32,7 +32,7 @@ People who may manage the system change these in **System > Settings**:
 | Setting | Default | Range |
 | --- | --- | --- |
 | User network scan interval | 15 minutes | 5 to 1,440 minutes |
-| Server network scan interval | 10 minutes | 5 to 1,440 minutes |
+| Server network scan interval | 1,440 minutes (once a day) | 5 to 1,440 minutes |
 | Scan speed | 30 addresses a second | 5 to 100 |
 | Port check interval | 24 hours | 6 to 168 hours |
 | Server check interval | 5 minutes | 1 minute to 1 day |

@@ -2,6 +2,12 @@
 
 What changed, day by day, on branch `lite`. Newest first. The specification is in [product/](product/overview.md); what is and isn't built is in [status.md](status.md).
 
+## 2026-12-17
+
+**Editing a segment saves again.** Saving a segment without a DHCP pool or gateway (for example, changing a DHCP network to Server) failed with "The values do not fit the selected segment or allowed format": the register check cast an empty pool or gateway to an address. Blank values are now skipped.
+
+**Server networks are swept once a day by default** (was every 10 minutes; migration 000037 changes the setting only where it was still 10). "Seen recently" now follows the user-network interval alone (twice it, at least 10 minutes), so the daily server sweep doesn't stretch it to two days. Monitored servers are still checked every 5 minutes.
+
 ## 2026-12-02
 
 **Microsoft Intune and Entra ID do more** ([discovery.md](product/discovery.md#microsoft-intune-optional-read-only)). Three new switches in System › Microsoft Intune, each off by default and each change audited as the system:
