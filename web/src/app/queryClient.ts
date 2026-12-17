@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { toast } from '../components/ui'
 import { ApiError, errorMessage } from '../lib/api'
 import { signOut } from '../lib/auth'
+import { isCountQuery } from '../lib/counts'
 
 declare module '@tanstack/react-query' {
   interface Register {
@@ -44,6 +45,9 @@ export const queryClient: QueryClient = new QueryClient({
   }),
   mutationCache: new MutationCache({
     onSuccess: (data, variables, _context, mutation) => {
+      // Any change can move a count (a device approved, an alert acknowledged,
+      // a request decided): refresh the counts everywhere, not a minute later.
+      void queryClient.invalidateQueries({ predicate: isCountQuery })
       const success = mutation.meta?.success
       const message = typeof success === 'function' ? success(variables, data) : success
       if (message) toast.success(message)

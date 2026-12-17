@@ -8,6 +8,7 @@ import { get, list, post } from '../../lib/api'
 import { formatAgo } from '../../lib/format'
 import { label, notificationKinds } from '../../lib/labels'
 import { useInvalidate } from '../../lib/queries'
+import { countOptions } from '../../lib/counts'
 import { useCan } from '../../lib/session'
 import type { Notice } from '../../lib/types'
 
@@ -19,13 +20,14 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const refresh = useInvalidate('/notifications')
-  const count = useQuery({ queryKey: ['/notifications/unread-count'], queryFn: () => get<{ count: number }>('/notifications/unread-count'), refetchInterval: 60_000 })
-  const items = useQuery({ queryKey: ['/notifications', 'bell'], queryFn: () => list<Notice>('/notifications?pageSize=15'), enabled: open })
-  const read = useMutation({ mutationFn: (id: string) => post(`/notifications/${id}/read`), onSuccess: refresh, meta: { success: 'Notification marked read.' } })
+  const count = useQuery({ queryKey: ['/notifications/unread-count'], queryFn: () => get<{ count: number }>('/notifications/unread-count'), ...countOptions })
+  const items = useQuery({ queryKey: ['/notifications', 'bell'], queryFn: () => list<Notice>('/notifications?pageSize=15'), enabled: open, refetchOnWindowFocus: true, staleTime: 0 })
+  // Opening a notification marks it read quietly: a toast for each would be noise.
+  const read = useMutation({ mutationFn: (id: string) => post(`/notifications/${id}/read`), onSuccess: refresh })
   const readAll = useMutation({ mutationFn: () => post('/notifications/read-all'), onSuccess: refresh, meta: { success: 'All notifications marked read.' } })
   const unread = count.data?.count ?? 0
   const canView = useCan('inventory:view')
-  const alerts = useQuery({ queryKey: ['/alerts/summary'], queryFn: () => get<{ open: number; critical: number; high: number }>('/alerts/summary'), enabled: canView, refetchInterval: 60_000 })
+  const alerts = useQuery({ queryKey: ['/alerts/summary'], queryFn: () => get<{ open: number; critical: number; high: number }>('/alerts/summary'), enabled: canView, ...countOptions })
   const openAlerts = alerts.data?.open ?? 0
   const urgent = (alerts.data?.critical ?? 0) + (alerts.data?.high ?? 0)
 

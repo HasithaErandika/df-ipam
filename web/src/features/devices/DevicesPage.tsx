@@ -7,6 +7,7 @@ import { list } from '../../lib/api'
 import { deviceTypes, label, options } from '../../lib/labels'
 import { useFilters, usePagedList } from '../../lib/listing'
 import { inventoryKeys } from '../../lib/queries'
+import { countOptions } from '../../lib/counts'
 import { useCan } from '../../lib/session'
 import { useRouteTab } from '../../lib/tabs'
 import type { Device } from '../../lib/types'
@@ -28,7 +29,7 @@ export function DevicesPage() {
   const canEdit = useCan('inventory:edit')
   const f = useFilters(['deviceType', 'q', 'sort'] as const)
   const { query, rows, meta, paging } = usePagedList<Device>('/devices', { ...f.values, status })
-  const pending = useQuery({ queryKey: ['/devices', 'pending-count'], queryFn: () => list<Device>('/devices?status=pending&pageSize=1') })
+  const pending = useQuery({ queryKey: ['/devices', 'pending-count'], queryFn: () => list<Device>('/devices?status=pending&pageSize=1'), ...countOptions })
   const [form, setForm] = useState<{ device?: Device } | null>(null)
   const [approve, setApprove] = useState<DecisionTarget | null>(null)
   const reject = useRejectDevice()

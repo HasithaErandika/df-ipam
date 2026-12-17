@@ -4,6 +4,8 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**Counts stay right.** The bell's unread count, the open alerts, and the devices and IP requests waiting were checked once a minute and not after changes, so they lagged after approving, deciding or acknowledging. They now refresh after every change anywhere in the app, every 30 seconds, and when you come back to the tab. The Alerts page's Active tab counts what still needs acknowledging, like the menu badge and the bell, and says how many are acknowledged but still open. Opening a notification marks it read without a toast.
+
 **Acknowledge all alerts at once.** The Alerts page has **Acknowledge all** (with `alerts:manage`): after a confirmation it acknowledges every open alert the filters show, or all open alerts without filters, in one transaction with an audit row for each, and says how many. Up to 5,000 at a time; it says if more are left.
 
 **Software and VPN permissions.** New permissions for roles: **See installed software** (`software:view`), **Read software from servers** (`software:read`, which sends credentials) and **See VPN users and history** (`vpn:view`, personal data). Their endpoints, reports and menu items check them. Migration 000044 gives the starting roles what fits them (network engineer all three, IT officer software, security auditor software and VPN, viewer and requester see software) and other roles what they could already do.

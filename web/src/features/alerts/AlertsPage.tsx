@@ -7,6 +7,7 @@ import { formatAgo, formatDateTime } from '../../lib/format'
 import { alertStatuses, alertTypes, label, options, severities } from '../../lib/labels'
 import { useFilters, usePagedList } from '../../lib/listing'
 import { useInvalidate, useSegments } from '../../lib/queries'
+import { countOptions } from '../../lib/counts'
 import { useCan } from '../../lib/session'
 import { useRouteTab } from '../../lib/tabs'
 import type { Alert } from '../../lib/types'
@@ -20,7 +21,7 @@ export function AlertsPage() {
   const f = useFilters(['severity', 'type', 'segmentId', 'q', 'from', 'to', 'status'] as const)
   const status = history ? f.values.status || 'all' : 'active'
   const { query, rows, meta, paging } = usePagedList<Alert>('/alerts', { ...f.values, status }, { refetchInterval: history ? undefined : 60_000 })
-  const summary = useQuery({ queryKey: ['/alerts/summary'], queryFn: () => get<Record<string, number>>('/alerts/summary'), refetchInterval: 60_000 })
+  const summary = useQuery({ queryKey: ['/alerts/summary'], queryFn: () => get<Record<string, number>>('/alerts/summary'), ...countOptions })
   const refresh = useInvalidate('/alerts', '/dashboard')
   const ack = useMutation({ mutationFn: (id: string) => post(`/alerts/${id}/acknowledge`), meta: { success: 'Alert acknowledged.' }, onSuccess: () => void refresh() })
   const confirm = useConfirm()
@@ -73,7 +74,9 @@ export function AlertsPage() {
           ))}
         </div>
       )}
-      <PathTabs base="/alerts" tabs={[{ key: 'alerts', label: 'Active', count: active }, { key: 'history', label: 'History' }]} />
+      {/* The tab counts what still needs acknowledging, like the menu badge and the bell. */}
+      <PathTabs base="/alerts" tabs={[{ key: 'alerts', label: 'Active', count: summary.data?.open }, { key: 'history', label: 'History' }]} />
+      {active !== undefined && active > (summary.data?.open ?? 0) && !history && <p className="-mt-2 mb-3 text-[12px] text-ink-3">{summary.data?.open ?? 0} to acknowledge · {active - (summary.data?.open ?? 0)} acknowledged and still open until their cause is gone.</p>}
       <Card>
         <FilterBar active={f.active} onClear={f.clear}
           end={canManage && !history && openCount > 0 ? <Button busy={ackAll.isPending} onClick={() => void acknowledgeAll()}><CheckCheck size={14} aria-hidden />Acknowledge all{f.active ? ' shown' : ''}</Button> : undefined}>
