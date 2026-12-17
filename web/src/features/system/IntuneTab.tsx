@@ -6,6 +6,7 @@ import { get, post, put } from '../../lib/api'
 import { formatAgo } from '../../lib/format'
 import { useInvalidate } from '../../lib/queries'
 import { listChanges } from '../../lib/changes'
+import { useReadOutcome } from './useReadOutcome'
 
 interface Config { enabled: boolean; intervalMinutes: number; autoApprove: boolean; syncOwners: boolean; disableLeavers: boolean }
 
@@ -38,7 +39,9 @@ export function IntuneTab() {
     mutationFn: () => put('/integrations/intune', { ...form, intervalMinutes: Number(form.intervalMinutes) }),
     meta: { inlineError: true, success: 'Intune settings saved.' }, onSuccess: () => void refresh(),
   })
-  const sync = useMutation({ mutationFn: () => post('/integrations/intune/sync'), meta: { success: 'Reading Intune now.' }, onSuccess: () => void refresh() })
+  // One message when the read ends, success or the error: not "reading now" followed by a failure.
+  const outcome = useReadOutcome(q.data?.status, '/integrations/intune', 'Reading Intune and Entra ID')
+  const sync = useMutation({ mutationFn: () => post('/integrations/intune/sync'), onSuccess: () => { outcome.started(); void refresh() } })
   if (q.isPending) return <Card><SkeletonRows rows={4} /></Card>
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Card>
   const { status, config, configured } = q.data

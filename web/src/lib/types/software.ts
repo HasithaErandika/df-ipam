@@ -21,8 +21,6 @@ export interface SoftwareServer {
   hostname: string; deviceKind: string; sshOpen: boolean | null; winrmOpen: boolean | null; lastSeen: string | null
   os: string | null; packageCount: number | null; readAt: string | null; readBy: string | null; sshUser: string | null; sshPort: number | null; method: ReadMethod | null
   added: number; removed: number; changed: number
-  /** Security software found at the last read, named; empty when none. */
-  security: string
 }
 
 export interface SoftwareSummary { servers: number; read: number; stale: number; changed: number; packages: number; lastRead: string | null }

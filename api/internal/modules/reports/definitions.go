@@ -73,8 +73,8 @@ var catalogue = []Report{
 			FROM sightings v LEFT JOIN segments s ON s.id = v.segment_id
 			WHERE v.last_seen > now() - interval '30 days' AND $1::date IS NOT NULL AND $2::date IS NOT NULL AND $3::text IS NOT NULL
 			ORDER BY v.ip, v.last_seen DESC`},
-	{Key: "vpn-sessions", Title: "VPN sessions", Description: "The latest VPN session on each tunnel address seen in the date range: user, VPN kind and where they connected from. Earlier sessions on the same address are replaced.", Dated: true,
-		Needs:   []string{auth.InventoryView},
+	{Key: "vpn-sessions", Title: "VPN addresses", Description: "The latest VPN session on each tunnel address seen in the date range, from Discovery's evidence. For every session, use VPN session history.", Dated: true,
+		Needs:   []string{auth.InventoryView, auth.VPNView},
 		Columns: []string{"User", "Tunnel IP", "VPN", "Connected from", "Segment", "First seen", "Last seen"},
 		sql: `SELECT v.vpn_user, host(v.ip), CASE v.vpn_kind WHEN 'ssl' THEN 'SSL VPN' WHEN 'ipsec' THEN 'IPsec ' || v.vpn_tunnel ELSE '' END, v.vpn_remote,
 			COALESCE(s.name, ''), to_char(v.first_seen, 'YYYY-MM-DD HH24:MI'), to_char(v.last_seen, 'YYYY-MM-DD HH24:MI')
@@ -131,7 +131,7 @@ var catalogue = []Report{
 
 // all is every report, the Network Links ones last.
 func all() []Report {
-	return append(append(append([]Report{}, catalogue...), usageReports...), linkReports...)
+	return append(append(append(append([]Report{}, catalogue...), softwareReports...), usageReports...), linkReports...)
 }
 
 func find(key string) (Report, bool) {

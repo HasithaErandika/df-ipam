@@ -7,6 +7,7 @@ import { formatAgo } from '../../lib/format'
 import { useInvalidate } from '../../lib/queries'
 import { listChanges } from '../../lib/changes'
 import { fortiGateTestMessage } from './fortigateTestResult'
+import { useReadOutcome } from './useReadOutcome'
 
 interface FortiGate {
   config: { active: boolean; enabled: boolean; url: string; vdom: string; verifyTls: boolean; intervalMinutes: number; hasToken: boolean }
@@ -36,7 +37,9 @@ export function FortiGateTab() {
     mutationFn: () => del('/integrations/fortigate/token'),
     meta: { success: 'FortiGate API token deleted.' }, onSuccess: () => { void refresh(); test.reset() },
   })
-  const sync = useMutation({ mutationFn: () => post('/integrations/fortigate/sync'), meta: { success: 'Reading the FortiGate now.' }, onSuccess: () => void refresh() })
+  // One message when the read ends, success or the error: not "reading now" followed by a failure.
+  const outcome = useReadOutcome(q.data?.status, '/integrations/fortigate', 'Reading the FortiGate')
+  const sync = useMutation({ mutationFn: () => post('/integrations/fortigate/sync'), onSuccess: () => { outcome.started(); void refresh() } })
   if (q.isPending) return <Card><SkeletonRows rows={6} /></Card>
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Card>
   const { status, config, encryptionReady } = q.data

@@ -17,6 +17,12 @@ const (
 	AuditView       = "audit:view"
 	UsersManage     = "users:manage"
 	SystemManage    = "system:manage"
+	// SoftwareView sees what is installed on servers; SoftwareRead also signs
+	// in to servers to read it, with credentials typed for that read.
+	SoftwareView = "software:view"
+	SoftwareRead = "software:read"
+	// VPNView sees who connects over VPN, from where and when: personal data.
+	VPNView = "vpn:view"
 
 	LinksView             = "links:view"
 	LinksCreate           = "links:create"
@@ -31,7 +37,7 @@ const (
 // AllPermissions lists every permission, in a stable order.
 var AllPermissions = []string{
 	InventoryView, InventoryEdit, NetworkManage, DiscoveryScan, IPRequest, IPReserve, RequestsApprove,
-	AlertsManage, ReportsExport, AuditView, UsersManage, SystemManage,
+	AlertsManage, ReportsExport, AuditView, UsersManage, SystemManage, SoftwareView, SoftwareRead, VPNView,
 	LinksView, LinksCreate, LinksEdit, LinksArchive, LinksCommercialView, LinksCommercialManage, LinksProviders, LinksImportExport,
 }
 

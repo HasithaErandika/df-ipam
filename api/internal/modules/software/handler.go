@@ -30,14 +30,14 @@ type Handler struct {
 func New(conn db.Conn) *Handler { return &Handler{conn: conn, slots: make(chan struct{}, 4)} }
 
 func (h *Handler) Register(g *auth.Guard) {
-	g.Handle(http.MethodGet, "/ip-addresses/:id/software", h.get, auth.InventoryView)
-	g.Handle(http.MethodPost, "/ip-addresses/:id/software", h.read, auth.InventoryEdit)
-	g.Handle(http.MethodGet, "/software/summary", h.summary, auth.InventoryView)
-	g.Handle(http.MethodGet, "/software/servers", h.servers, auth.InventoryView)
-	g.Handle(http.MethodGet, "/software/packages", h.packages, auth.InventoryView)
-	g.Handle(http.MethodGet, "/software/categories", h.categories, auth.InventoryView)
-	g.Handle(http.MethodGet, "/software/packages/export", h.exportPackages, auth.InventoryView)
-	g.Handle(http.MethodGet, "/software/servers/export", h.exportServers, auth.InventoryView)
+	g.Handle(http.MethodGet, "/ip-addresses/:id/software", h.get, auth.SoftwareView)
+	g.Handle(http.MethodPost, "/ip-addresses/:id/software", h.read, auth.SoftwareRead)
+	g.Handle(http.MethodGet, "/software/summary", h.summary, auth.SoftwareView)
+	g.Handle(http.MethodGet, "/software/servers", h.servers, auth.SoftwareView)
+	g.Handle(http.MethodGet, "/software/packages", h.packages, auth.SoftwareView)
+	g.Handle(http.MethodGet, "/software/categories", h.categories, auth.SoftwareView)
+	g.Handle(http.MethodGet, "/software/packages/export", h.exportPackages, auth.SoftwareView)
+	g.Handle(http.MethodGet, "/software/servers/export", h.exportServers, auth.SoftwareView)
 }
 
 type dto struct {

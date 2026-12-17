@@ -266,7 +266,7 @@ paths:
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /software/servers/export:
     get:
-      summary: "Download the Servers tab (each server's last read, security software and changes) as Excel by default, or format=csv|txt, with the list's filters"
+      summary: "Download the Servers tab (each server's last read and changes) as Excel by default, or format=csv|txt, with the list's filters"
       description: "Permission: inventory:view. Audited."
       parameters: [{ name: format, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: state, in: query, schema: { type: string } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
@@ -354,6 +354,12 @@ paths:
     get:
       summary: "Unresolved alerts by severity"
       description: "Permission: inventory:view."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /alerts/acknowledge-all:
+    post:
+      summary: "Acknowledge every open alert the Alerts page's filters show (all open alerts without filters), at most 5,000 at a time, each audited; says how many and how many are left"
+      description: "Permission: alerts:manage."
+      parameters: [{ name: severity, in: query, schema: { type: string } }, { name: type, in: query, schema: { type: string } }, { name: segmentId, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /alerts/{id}/acknowledge:
     post:

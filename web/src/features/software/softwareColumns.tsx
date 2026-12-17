@@ -20,9 +20,6 @@ export function serverColumns(open: (s: SoftwareServer) => void, select?: { has:
     { key: 'env', header: 'Environment', hideBelow: 'lg', cell: (s) => <EnvironmentBadge name={s.environment} colour={s.environmentColour} /> },
     { key: 'os', header: 'System', hideBelow: 'md', cell: (s) => (s.os ? <Stack main={s.os} sub={s.deviceKind || undefined} /> : s.deviceKind ? <span className="text-ink-2">{s.deviceKind}</span> : none) },
     { key: 'state', header: 'Last read', cell: (s) => <ReadState s={s} /> },
-    { key: 'security', header: 'Security software', hideBelow: 'lg', cell: (s) => (s.readAt == null ? none
-      : s.security ? <span className="text-ok" title={s.security}>{s.security}</span>
-      : <span className="text-warn" title="No antivirus or endpoint protection was found at the last read">None found</span>) },
     { key: 'items', header: 'Software', className: 'whitespace-nowrap', cell: (s) => (s.packageCount == null ? none : <Stack main={`${s.packageCount} items`}
       sub={s.added + s.removed + s.changed ? <span className="text-accent">+{s.added} −{s.removed} ~{s.changed} at last read</span> : undefined} />) },
     { key: 'access', header: 'Remote access', hideBelow: 'xl', cell: (s) => (s.sshOpen == null ? <span className="text-[12px] text-ink-3" title="The scanner hasn't checked this server's ports">Not checked</span>

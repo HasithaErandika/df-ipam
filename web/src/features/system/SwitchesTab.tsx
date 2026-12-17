@@ -7,6 +7,7 @@ import { listChanges } from '../../lib/changes'
 import { formatAgo } from '../../lib/format'
 import { useInvalidate } from '../../lib/queries'
 import { SwitchForm, type SwitchRow } from './SwitchForm'
+import { useReadOutcome } from './useReadOutcome'
 
 interface Snmp {
   config: { enabled: boolean; intervalMinutes: number }
@@ -29,7 +30,9 @@ export function SwitchesTab() {
   useEffect(() => { if (q.data) setForm({ enabled: q.data.config.enabled, intervalMinutes: String(q.data.config.intervalMinutes) }) }, [saved])
   const save = useMutation({ mutationFn: () => put('/integrations/snmp', { enabled: form.enabled, intervalMinutes: Number(form.intervalMinutes) }),
     meta: { inlineError: true, success: 'Switch reading saved.' }, onSuccess: () => void refresh() })
-  const sync = useMutation({ mutationFn: () => post('/integrations/snmp/sync'), meta: { success: 'Reading the switches now.' }, onSuccess: () => void refresh() })
+  // One message when the read ends, success or the error: not "reading now" followed by a failure.
+  const outcome = useReadOutcome(q.data?.status, '/integrations/snmp', 'Reading the switches')
+  const sync = useMutation({ mutationFn: () => post('/integrations/snmp/sync'), onSuccess: () => { outcome.started(); void refresh() } })
   const test = useMutation({ mutationFn: (id: string) => post<{ ok: boolean; sysName?: string; error?: string }>(`/integrations/switches/${id}/test`),
     onSuccess: (r, id) => setTested((t) => ({ ...t, [id]: r.ok ? `Answered as ${r.sysName || 'a switch with no name'}.` : `No: ${r.error}` })) })
   const remove = useMutation({ mutationFn: (s: SwitchRow) => del(`/integrations/switches/${s.id}`), meta: { success: 'Switch removed.' }, onSuccess: () => void refresh() })

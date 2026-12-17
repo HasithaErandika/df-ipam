@@ -54,29 +54,34 @@ export function ReadDialog({ initial, onClose }: { initial: Target[]; onClose: (
   const ok = targets.length > 0 && form.username.trim() !== '' && form.password !== '' && Number.isInteger(port) && port >= 1 && port <= 65535
   const set = (id: string, r: Result) => setResults((all) => ({ ...all, [id]: r }))
 
-  const readOne = async (t: Target, trustNewKey: boolean) => {
+  const readOne = async (t: Target, trustNewKey: boolean): Promise<boolean> => {
     set(t.id, { state: 'reading' })
     try {
       const s = await post<SoftwareRead>(`/ip-addresses/${t.id}/software`, { username: form.username, password: form.password, port, method: form.method, trustNewKey })
       const c = s.changes?.since ? (s.changes.added?.length ?? 0) + (s.changes.removed?.length ?? 0) + (s.changes.changed?.length ?? 0) : null
       set(t.id, { state: 'ok', message: `${s.packageCount} items${c === null ? ', first read' : c ? `, ${c} changed since the last read` : ', nothing changed'}` })
       qc.setQueryData(['/ip-addresses', t.id, 'software'], s)
+      return true
     } catch (e) {
       set(t.id, { state: 'failed', message: errorMessage(e), keyChanged: e instanceof ApiError && e.code === 'SSH_HOST_KEY_CHANGED' })
+      return false
     }
   }
 
   const run = async (list: Target[], trustNewKey = false) => {
     setRunning(true)
     for (const t of list) set(t.id, { state: 'waiting' })
-    for (const t of list) await readOne(t, trustNewKey) // one at a time: the server allows four reads at once across everyone
+    let ok = 0
+    for (const t of list) if (await readOne(t, trustNewKey)) ok++ // one at a time: the server allows four reads at once across everyone
     setRunning(false)
     setForm((f) => ({ ...f, password: '' }))
     void qc.invalidateQueries({ queryKey: ['/software/servers'] })
     void qc.invalidateQueries({ queryKey: ['/software/summary'] })
     void qc.invalidateQueries({ queryKey: ['/software/categories'] })
     void qc.invalidateQueries({ queryKey: ['/software/packages'] })
-    toast.success(list.length === 1 ? `Finished reading ${label(list[0])}.` : `Finished reading ${list.length} servers.`)
+    // One message: success only when every server was read, otherwise the failures.
+    if (ok === list.length) toast.success(list.length === 1 ? `Read ${label(list[0])}.` : `Read all ${list.length} servers.`)
+    else toast.error(list.length === 1 ? `Couldn't read ${label(list[0])}. See the reason below.` : `${list.length - ok} of ${list.length} servers couldn't be read. See the reasons below.`)
   }
   const submit = (e: FormEvent) => { e.preventDefault(); if (ok && !running) void run(targets.filter((t) => results[t.id]?.state !== 'ok')) }
   const close = () => { setForm({ username: '', password: '', port: '22', method: 'ssh' }); onClose() }

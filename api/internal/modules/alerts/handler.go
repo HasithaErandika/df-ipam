@@ -25,6 +25,7 @@ func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/alerts", h.list, auth.InventoryView)
 	g.Handle(http.MethodGet, "/alerts/summary", h.summary, auth.InventoryView)
 	g.Handle(http.MethodPost, "/alerts/:id/acknowledge", h.acknowledge, auth.AlertsManage)
+	g.Handle(http.MethodPost, "/alerts/acknowledge-all", h.acknowledgeAll, auth.AlertsManage)
 }
 
 var (
@@ -59,7 +60,9 @@ const alertColumns = `SELECT a.id::text AS id, a.alert_type, a.severity, a.statu
 
 const severityOrder = "CASE a.severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END"
 
-func (h *Handler) list(c *gin.Context) {
+// filter reads the Alerts page's filters. Acknowledge all uses the same ones,
+// so it acts on exactly the alerts the page shows.
+func filter(c *gin.Context) (db.Where, error) {
 	var w db.Where
 	var v validate.V
 	switch status := c.DefaultQuery("status", "active"); status {
@@ -93,7 +96,12 @@ func (h *Handler) list(c *gin.Context) {
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		w.Add(`(a.message ILIKE ? ESCAPE '\' OR host(a.ip) ILIKE ? ESCAPE '\' OR a.mac::text ILIKE ? ESCAPE '\')`, db.Contains(q))
 	}
-	if err := v.Err(); err != nil {
+	return w, v.Err()
+}
+
+func (h *Handler) list(c *gin.Context) {
+	w, err := filter(c)
+	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Badge, Button, Card, InlineError, DataTable, FilterBar, FilterSelect, Input, none, PageHeader, PathTabs, SearchInput, SeverityBadge, Stack, StateBadge, type Column } from '../../components/ui'
+import { CheckCheck } from 'lucide-react'
+import { Badge, Button, Card, InlineError, DataTable, FilterBar, FilterSelect, Input, none, PageHeader, PathTabs, SearchInput, SeverityBadge, Stack, StateBadge, useConfirm, type Column } from '../../components/ui'
 import { get, post } from '../../lib/api'
 import { formatAgo, formatDateTime } from '../../lib/format'
 import { alertStatuses, alertTypes, label, options, severities } from '../../lib/labels'
@@ -22,6 +23,20 @@ export function AlertsPage() {
   const summary = useQuery({ queryKey: ['/alerts/summary'], queryFn: () => get<Record<string, number>>('/alerts/summary'), refetchInterval: 60_000 })
   const refresh = useInvalidate('/alerts', '/dashboard')
   const ack = useMutation({ mutationFn: (id: string) => post(`/alerts/${id}/acknowledge`), meta: { success: 'Alert acknowledged.' }, onSuccess: () => void refresh() })
+  const confirm = useConfirm()
+  const filters = Object.fromEntries(Object.entries({ severity: f.values.severity, type: f.values.type, segmentId: f.values.segmentId, q: f.values.q }).filter(([, v]) => v))
+  const ackAll = useMutation({
+    mutationFn: () => post<{ acknowledged: number; left: number }>(`/alerts/acknowledge-all?${new URLSearchParams(filters).toString()}`),
+    meta: { success: (_v: void, r: { acknowledged: number; left: number }) => (r.acknowledged === 0 ? 'Nothing to acknowledge: no open alerts match.'
+      : `Acknowledged ${r.acknowledged} alert${r.acknowledged === 1 ? '' : 's'}.${r.left ? ` ${r.left} more are open: press again for the rest.` : ''}`) },
+    onSuccess: () => void refresh(),
+  })
+  const openCount = summary.data?.open ?? 0
+  const acknowledgeAll = async () => {
+    const scope = f.active ? 'every open alert that matches the filters' : `all ${openCount} open alert${openCount === 1 ? '' : 's'}`
+    if (await confirm({ title: 'Acknowledge all?', body: `This acknowledges ${scope} at once, in your name. They stay listed until their cause is gone, and each is recorded in the audit log.`,
+      confirmLabel: 'Acknowledge all', tone: 'primary' })) ackAll.mutate()
+  }
   const active = summary.data ? ['critical', 'high', 'medium', 'low'].reduce((n, k) => n + (summary.data[k] ?? 0), 0) : undefined
 
   const columns: Column<Alert>[] = [
@@ -60,7 +75,8 @@ export function AlertsPage() {
       )}
       <PathTabs base="/alerts" tabs={[{ key: 'alerts', label: 'Active', count: active }, { key: 'history', label: 'History' }]} />
       <Card>
-        <FilterBar active={f.active} onClear={f.clear}>
+        <FilterBar active={f.active} onClear={f.clear}
+          end={canManage && !history && openCount > 0 ? <Button busy={ackAll.isPending} onClick={() => void acknowledgeAll()}><CheckCheck size={14} aria-hidden />Acknowledge all{f.active ? ' shown' : ''}</Button> : undefined}>
           <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Search message, IP, MAC" />
           <FilterSelect label="Severity" value={f.values.severity} onChange={(v) => f.set('severity', v)} options={options(severities)} />
           <FilterSelect label="Type" value={f.values.type} onChange={(v) => f.set('type', v)} anyLabel="Any type" options={options(alertTypes)} />

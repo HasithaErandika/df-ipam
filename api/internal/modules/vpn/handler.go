@@ -27,11 +27,11 @@ func New(conn db.Conn, firewall *fortigate.Syncer) *Handler {
 }
 
 func (h *Handler) Register(g *auth.Guard) {
-	g.Handle(http.MethodGet, "/vpn/summary", h.summary, auth.InventoryView)
-	g.Handle(http.MethodGet, "/vpn/sessions", h.sessions, auth.InventoryView)
-	g.Handle(http.MethodGet, "/vpn/sessions/export", h.export, auth.InventoryView)
-	g.Handle(http.MethodGet, "/vpn/person", h.person, auth.InventoryView)
-	g.Handle(http.MethodPost, "/vpn/read", h.readNow, auth.InventoryView)
+	g.Handle(http.MethodGet, "/vpn/summary", h.summary, auth.VPNView)
+	g.Handle(http.MethodGet, "/vpn/sessions", h.sessions, auth.VPNView)
+	g.Handle(http.MethodGet, "/vpn/sessions/export", h.export, auth.VPNView)
+	g.Handle(http.MethodGet, "/vpn/person", h.person, auth.VPNView)
+	g.Handle(http.MethodPost, "/vpn/read", h.readNow, auth.VPNView)
 }
 
 // activeSQL is a session the latest reads still list. Reads run every two

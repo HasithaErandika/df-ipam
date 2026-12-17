@@ -7,6 +7,7 @@ import type { RegisterEntry } from '../../lib/types'
 import { EvidenceDetails, PortList, Section, when } from '../shared/DetailParts'
 import { LinkedLinks } from '../links/LinkedLinks'
 import { SoftwareSection } from './SoftwareSection'
+import { useCan } from '../../lib/session'
 
 /** The one line that says whether the entry needs anyone. */
 function Verdict({ r }: { r: RegisterEntry }) {
@@ -28,6 +29,8 @@ export function EntryDetails({ entry: r, canEdit, onClose, onEdit, onRelease }: 
   onEdit: (r: RegisterEntry) => void
   onRelease: (r: RegisterEntry) => void
 }) {
+  const seesSoftware = useCan('software:view')
+  const readsSoftware = useCan('software:read')
   if (!r) return null
   const act = (fn: (r: RegisterEntry) => void) => () => { onClose(); fn(r) }
   const wrongMac = r.expectedMac && r.seenMac && r.expectedMac.toLowerCase() !== r.seenMac.toLowerCase()
@@ -69,7 +72,7 @@ export function EntryDetails({ entry: r, canEdit, onClose, onEdit, onRelease }: 
           {r.expectedMac && <p className={`mt-2 text-[12.5px] ${wrongMac ? 'text-danger' : 'text-ink-3'}`}>Expected MAC: <span className="font-mono">{r.expectedMac}</span>{wrongMac ? ' (does not match)' : ''}</p>}
         </Section>
         <Section title="Open ports and services"><PortList ports={r.openPorts} checked={r.openPorts.length > 0 || Boolean(r.lastSeen)} /></Section>
-        {(r.ipType === 'server' || r.segmentKind === 'server' || r.segmentKind === 'cloud') && <SoftwareSection id={r.id} canEdit={canEdit} />}
+        {seesSoftware && (r.ipType === 'server' || r.segmentKind === 'server' || r.segmentKind === 'cloud') && <SoftwareSection id={r.id} canEdit={readsSoftware} />}
         <Section title="Register">
           <Details items={[
             ['Status', <RegisterBadge key="s" status={r.status} />],

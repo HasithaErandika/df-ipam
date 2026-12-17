@@ -37,8 +37,8 @@ func (h *Handler) exportPackages(c *gin.Context) {
 	h.send(c, "Software", "software", []string{"software", "version", "category", "foundIn", "publisher", "server", "ip", "operatingSystem", "readAt"}, rows)
 }
 
-// exportServers downloads the Servers tab: each server's last read, security
-// software and changes, with the list's filters.
+// exportServers downloads the Servers tab: each server's last read and
+// changes, with the list's filters.
 func (h *Handler) exportServers(c *gin.Context) {
 	where, args, err := serverFilter(c)
 	if err != nil {
@@ -52,10 +52,10 @@ func (h *Handler) exportServers(c *gin.Context) {
 	}
 	rows := make([][]string, len(items))
 	for i, s := range items {
-		rows[i] = []string{s.Name, s.IP, s.Segment, str(s.Environment), str(s.OS), num(s.PackageCount), s.Security, when(s.ReadAt), str(s.ReadBy),
+		rows[i] = []string{s.Name, s.IP, s.Segment, str(s.Environment), str(s.OS), num(s.PackageCount), when(s.ReadAt), str(s.ReadBy),
 			str(s.SSHUser), str(s.Method), strconv.Itoa(s.Added), strconv.Itoa(s.Removed), strconv.Itoa(s.Changed)}
 	}
-	h.send(c, "Servers", "software-servers", []string{"server", "ip", "network", "environment", "operatingSystem", "items", "securitySoftware",
+	h.send(c, "Servers", "software-servers", []string{"server", "ip", "network", "environment", "operatingSystem", "items",
 		"readAt", "readBy", "account", "method", "added", "removed", "updated"}, rows)
 }
 

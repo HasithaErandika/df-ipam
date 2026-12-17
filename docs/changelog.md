@@ -4,6 +4,14 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**Acknowledge all alerts at once.** The Alerts page has **Acknowledge all** (with `alerts:manage`): after a confirmation it acknowledges every open alert the filters show, or all open alerts without filters, in one transaction with an audit row for each, and says how many. Up to 5,000 at a time; it says if more are left.
+
+**Software and VPN permissions.** New permissions for roles: **See installed software** (`software:view`), **Read software from servers** (`software:read`, which sends credentials) and **See VPN users and history** (`vpn:view`, personal data). Their endpoints, reports and menu items check them. Migration 000044 gives the starting roles what fits them (network engineer all three, IT officer software, security auditor software and VPN, viewer and requester see software) and other roles what they could already do.
+
+**Reports in Sri Lanka time, and new reports.** Report times and date ranges followed the database's UTC clock, 5½ hours off the screens; they now use Sri Lanka time. New reports: Installed software, Software by server, Software by category and VPN session history, each as CSV, text, Excel or PDF. The old "VPN sessions" report is now "VPN addresses".
+
+**One message per read.** Read now (FortiGate, Intune, switches) said "reading now" and then showed a failure; it now waits and says once whether the read worked or why it failed. Reading software from several servers says success only when every server was read. The Security software column is gone from the Software page.
+
 **Software exports to Excel.** All software (every item on every server, with its server, address, category, version, publisher and operating system), the Servers tab (each server's last read, security software and changes) and one server's own list download as Excel, with the filters on screen. Each export is in the audit log.
 
 **Software is categorised.** Every item read has a category: Security and antivirus, Remote access, Backup, Databases, Web and application servers, Virtualisation and containers, Monitoring and management agents, Office and productivity, Web browsers, Communication, Media and graphics, Development tools, Runtimes and frameworks, Drivers and hardware, Windows Server roles, Operating system and libraries, and **Other** for the rest (such as in-house applications). One database function decides it (migration 000043), so a server's details and All software always agree; earlier reads are categorised too. A server's list has category chips with counts; All software filters by category and shows on how many servers each is found; the Servers tab names each server's security software, or says none was found.

@@ -112,7 +112,7 @@ function FindTab({ open }: { open: (id: string) => void }) {
 /** Installed software on the servers, read over SSH when someone asks, and searchable across all of them. */
 export function SoftwarePage() {
   const tab = useRouteTab(['servers', 'find'])
-  const canEdit = useCan('inventory:edit')
+  const canEdit = useCan('software:read')
   const [openId, setOpen] = useDialogParam('server')
   const [reading, setReading] = useState<Target[] | null>(null)
   const summary = useQuery({ queryKey: ['/software/summary'], queryFn: () => get<SoftwareSummary>('/software/summary') })

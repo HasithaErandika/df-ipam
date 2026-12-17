@@ -15,6 +15,14 @@ export const permissionGroups: { group: string; items: PermissionInfo[] }[] = [
     ],
   },
   {
+    group: 'Software and VPN',
+    items: [
+      { key: 'software:view', label: 'See installed software', detail: 'The Software page, each server\'s software and the software reports.' },
+      { key: 'software:read', label: 'Read software from servers', detail: 'Sign in to servers over SSH or WinRM, with an account typed each time, to read their software.' },
+      { key: 'vpn:view', label: 'See VPN users and history', detail: 'Who is connected over VPN, from where and when, in Live, Firewall › VPN and the VPN reports.' },
+    ],
+  },
+  {
     group: 'Requests and alerts',
     items: [
       { key: 'ip:request', label: 'Ask for IP addresses', detail: 'Raise IP requests and see their own.' },

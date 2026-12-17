@@ -45,12 +45,9 @@ type serverDTO struct {
 	SSHUser      *string    `db:"ssh_user" json:"sshUser"`
 	SSHPort      *int       `db:"ssh_port" json:"sshPort"`
 	Method       *string    `db:"method" json:"method"`
-	// Security is the security software found at the last read (antivirus,
-	// endpoint protection), named.
-	Security string `db:"security" json:"security"`
-	Added    int    `db:"added" json:"added"`
-	Removed  int    `db:"removed" json:"removed"`
-	Changed  int    `db:"changed" json:"changed"`
+	Added        int        `db:"added" json:"added"`
+	Removed      int        `db:"removed" json:"removed"`
+	Changed      int        `db:"changed" json:"changed"`
 }
 
 const serverColumns = `SELECT i.id::text AS id, host(i.ip) AS ip, COALESCE(NULLIF(i.assigned_name, ''), NULLIF(v.hostname, ''), '') AS name, g.name AS segment,
@@ -58,8 +55,6 @@ const serverColumns = `SELECT i.id::text AS id, host(i.ip) AS ip, COALESCE(NULLI
 	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE 22 = ANY(v.open_ports) END AS ssh_open,
 	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE v.open_ports && ARRAY[5985, 5986] END AS winrm_open, v.last_seen,
 	w.os, w.package_count, w.read_at, COALESCE(NULLIF(u.display_name, ''), u.email) AS read_by, w.ssh_user, w.ssh_port, w.method,
-	COALESCE((SELECT string_agg(DISTINCT p->>'name', ', ') FROM jsonb_array_elements(w.packages) p
-		WHERE software_category(p->>'name', p->>'publisher', COALESCE(NULLIF(p->>'kind', ''), CASE WHEN w.source = 'windows' THEN 'program' ELSE 'package' END)) = 'Security and antivirus'), '') AS security,
 	COALESCE(jsonb_array_length(w.changes->'added'), 0) AS added, COALESCE(jsonb_array_length(w.changes->'removed'), 0) AS removed,
 	COALESCE(jsonb_array_length(w.changes->'changed'), 0) AS changed`
 

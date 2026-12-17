@@ -14,6 +14,7 @@ import (
 	"dfipam/api/internal/validate"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 // maxSpan keeps one dated report to a year, so it stays quick to run.
@@ -142,7 +143,22 @@ func (q query) renderer(r Report) (renderer, int, error) {
 // render runs the report query and feeds each row to the renderer, stopping one
 // row past the limit so it can say the file was cut short.
 func (h *Handler) render(c *gin.Context, r Report, out renderer, limit int, from, to, env string) ([]byte, error) {
-	rows, err := h.conn.Query(c, r.sql+fmt.Sprintf(" LIMIT %d", limit+1), from, to, env)
+	var body []byte
+	err := db.InTx(c, h.conn, func(tx pgx.Tx) error {
+		// Times and date ranges in Sri Lanka time, as on every screen. Without
+		// this they followed the database's own zone (UTC), 5½ hours off.
+		if _, err := tx.Exec(c, `SELECT set_config('TimeZone', 'Asia/Colombo', true)`); err != nil {
+			return err
+		}
+		var err error
+		body, err = renderRows(c, tx, r, out, limit, from, to, env)
+		return err
+	})
+	return body, err
+}
+
+func renderRows(c *gin.Context, tx pgx.Tx, r Report, out renderer, limit int, from, to, env string) ([]byte, error) {
+	rows, err := tx.Query(c, r.sql+fmt.Sprintf(" LIMIT %d", limit+1), from, to, env)
 	if err != nil {
 		return nil, err
 	}
