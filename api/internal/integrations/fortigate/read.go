@@ -30,10 +30,14 @@ type lease struct {
 }
 
 type sslSession struct {
-	User        string `json:"user_name"`
-	RemoteHost  string `json:"remote_host"`
+	User        string  `json:"user_name"`
+	RemoteHost  string  `json:"remote_host"`
+	LoginAt     flexInt `json:"last_login_timestamp"` // Unix seconds
+	LastLogin   string  `json:"last_login_time"`
 	Subsessions []struct {
-		AIP string `json:"aip"`
+		AIP      string   `json:"aip"`
+		InBytes  flexUint `json:"in_bytes"`
+		OutBytes flexUint `json:"out_bytes"`
 	} `json:"subsessions"`
 }
 
@@ -44,6 +48,11 @@ type ipsecTunnel struct {
 	// IKEv2 dial-up (FortiClient with EAP or SAML) names its user here, and
 	// leaves xauth_user empty.
 	Username string `json:"username"`
+	// creation_time is how long the tunnel has been up, in seconds (a Unix
+	// time on some versions).
+	Created  flexInt  `json:"creation_time"`
+	InBytes  flexUint `json:"incoming_bytes"`
+	OutBytes flexUint `json:"outgoing_bytes"`
 	ProxyIDs []struct {
 		Status string `json:"status"`
 		Dst    []struct {

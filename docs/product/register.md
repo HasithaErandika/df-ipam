@@ -37,7 +37,15 @@ A server can be marked critical by hand.
 
 ### Installed software (read over SSH)
 
-A server's details have an **Installed software** section. Someone with `inventory:edit` types a username, password and SSH port (22 by default) and DF-Atlas signs in over SSH once and lists the software with fixed, read-only commands: the package manager's list on Linux (`dpkg`, `rpm` or `apk`) and the uninstall registry on Windows (OpenSSH, PowerShell). Anyone with `inventory:view` sees the result: the OS, each package's name and version (and publisher on Windows), when, by whom and as which account it was read, searchable.
+The **Software** page (`/software`) lists every server that can be read, never read first, with tiles for read, never read, out of date (over 30 days) and changed. **Read a server** finds servers by name or IP; several can be read at once with one account, one after another, each with its own result. **Find software** searches every server read so far: which servers have Kaspersky, OpenSSL or SQL Server, and which version.
+
+Each read lists:
+- **Linux:** the package manager's packages (dpkg, rpm or apk), snaps, Flatpak apps, and folders in `/opt` and `/usr/local` (software installed by hand).
+- **Windows (OpenSSH and PowerShell):** installed programs, as in Settings › Apps (machine-wide and the signed-in account's, without hidden components and updates), and installed Windows Server roles.
+- **The system:** host name (and domain on Windows), kernel or build, architecture, processors, memory and uptime.
+- **What changed** since the read before: items added, removed or with a new version.
+
+A server's details also have an **Installed software** section. Someone with `inventory:edit` types a username, password and SSH port (22 by default) and DF-Atlas signs in over SSH once and lists the software with fixed, read-only commands: the package manager's list on Linux (`dpkg`, `rpm` or `apk`) and the uninstall registry on Windows (OpenSSH, PowerShell). Anyone with `inventory:view` sees the result: the OS, each package's name and version (and publisher on Windows), when, by whom and as which account it was read, searchable.
 
 - **The password is asked every time and never stored,** logged, audited or sent back. The username and port are remembered to fill the form next time.
 - Only entries of type Server, or on a server or cloud network, can be read. At most four reads run at once, and each stops after 40 seconds.

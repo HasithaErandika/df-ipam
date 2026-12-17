@@ -19,7 +19,7 @@ func (s *sampler) take(ctx context.Context, client *fortigate.Client) (liveView,
 		return liveView{}, err
 	}
 	now := time.Now()
-	v := liveView{Firewall: name, At: now, Interfaces: []liveIface{}, Tunnels: []liveTunnel{}, VPNUsers: []fortigate.VPNUser{}, Problems: []string{}}
+	v := liveView{Firewall: name, At: now, Interfaces: []liveIface{}, Tunnels: []liveTunnel{}, VPNUsers: []fortigate.VPNSession{}, Problems: []string{}}
 	seconds := now.Sub(s.prevAt).Seconds()
 	counters := map[string][2]uint64{}
 	roles := map[string]string{}
@@ -55,6 +55,10 @@ func (s *sampler) tunnels(ctx context.Context, client *fortigate.Client, v *live
 		return
 	}
 	for _, t := range tunnels {
+		if t.DialUp() {
+			v.DialUps++ // listed with the VPN users instead
+			continue
+		}
 		key := "vpn:" + t.Name
 		counters[key] = [2]uint64{t.InBytes, t.OutBytes}
 		up, all := t.Up()

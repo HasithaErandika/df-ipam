@@ -1,6 +1,6 @@
 import {
-  Activity, ArrowLeftRight, Bell, Import, MonitorPlay, BookCheck, Building2, Cable, CalendarClock, ClipboardList, FileBarChart, History, LayoutDashboard, List, MonitorSmartphone, Network,
-  PlusCircle, Radar, Server, SlidersHorizontal, UsersRound, type LucideIcon,
+  Activity, ArrowLeftRight, Bell, Import, MonitorPlay, BookCheck, Building2, Cable, CalendarClock, ClipboardList, FileBarChart, History, LayoutDashboard, List, MonitorSmartphone, Network, PackageSearch,
+  PlusCircle, Radar, Server, ShieldCheck, SlidersHorizontal, UsersRound, type LucideIcon,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -33,6 +33,7 @@ export const nav: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/discovery', label: 'Discovery', icon: Radar, anyOf: view, summary: 'What the scanner has seen on the network, and when it last ran.' },
       { to: '/servers', label: 'Servers', icon: Server, anyOf: view, summary: 'The server register by environment, with live status, and the full IP register.' },
+      { to: '/software', label: 'Software', icon: PackageSearch, anyOf: view, summary: 'What is installed on each server, read over SSH, and which servers have a given program or version.' },
       { to: '/devices', label: 'Devices', icon: MonitorSmartphone, anyOf: view, summary: 'Known MAC addresses, and new ones waiting for a decision.', badge: 'devices' },
       { to: '/alerts', label: 'Alerts', icon: Bell, anyOf: view, summary: 'Unknown devices, unregistered IPs, conflicts and servers down.', badge: 'alerts' },
       { to: '/segments', label: 'Segment', icon: Radar, anyOf: view, summary: 'Every registered and seen address in one segment.', hidden: true },
@@ -42,6 +43,7 @@ export const nav: { group: string; items: NavItem[] }[] = [
     group: 'Firewall',
     items: [
       { to: '/firewall/live', label: 'Live', icon: Activity, anyOf: ['inventory:view', 'links:view'], summary: 'What the FortiGate reports now: interfaces and traffic, VPN tunnels and users, and load.' },
+      { to: '/firewall/vpn', label: 'VPN', icon: ShieldCheck, anyOf: view, summary: 'Who is connected over VPN now, and the history of sessions: from where, to which address, when and for how long, with each person\'s Intune devices.' },
       { to: '/firewall/import', label: 'Import', icon: Import, anyOf: ['inventory:edit', 'network:manage', 'links:create', 'links:edit'], summary: 'Bring networks, devices, servers and links from the FortiGate into DF-Atlas, after you check and confirm them.' },
     ],
   },

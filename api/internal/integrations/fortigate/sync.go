@@ -36,6 +36,7 @@ type Syncer struct {
 	trigger    chan struct{}
 	mu         sync.Mutex
 	status     Status
+	vpn        VPNStatus
 	lastManual time.Time
 	// BeforeRules, when set, runs after each read and before the alert rules:
 	// it applies the last Intune read to the sightings the firewall reported.

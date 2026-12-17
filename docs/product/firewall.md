@@ -10,6 +10,7 @@ The API token's admin profile needs read access to: System (interfaces, DHCP ser
 | --- | --- | --- | --- |
 | Scheduled read | Address table (ARP), DHCP leases, VPN sessions | Every N minutes, when switched on in System > FortiGate | Yes, as Discovery evidence (sightings), which raises alerts and feeds reports |
 | Live | Interfaces and traffic, IPsec tunnels, VPN users, CPU, memory, sessions | Every 10 seconds while someone watches | No |
+| VPN | Who is connected now, and every session before: person, public address → tunnel address, start, end, length, traffic, Intune devices | Every 2 minutes while the FortiGate connection and schedule are on | Session history only (`vpn_sessions`, 400 days) |
 | Import | WAN lines and tunnels, networks, devices, servers | When someone presses Fetch | Only what people confirm |
 
 Live doesn't replace the scheduled read: Discovery's alerts (unknown devices, conflicts, unregistered addresses) need evidence kept over time, and Live keeps nothing.
@@ -39,3 +40,14 @@ People who may see network links also see which link each interface and tunnel b
 | Network links | WAN-role interfaces and IPsec tunnels | Network links, or updates to recorded ones; tunnels are linked to the line they run over. Saved after the server reads the firewall again | `links:create`, `links:edit` |
 
 Networks, devices and servers are saved one at a time through the same routes as the rest of DF-Atlas, so every check, permission and audit record applies; a refused item is listed with the field-level reason the server gave (not just "invalid fields"), and the others still save. The firewall is fetched again afterwards.
+
+## VPN
+
+**Firewall › VPN** (`inventory:view`) is the VPN history. Every 2 minutes, while the FortiGate's connection and schedule are on, DF-Atlas reads the SSL VPN sessions and dial-up IPsec connections (GET only) and records each session: the user, the kind (SSL, or IPsec with the tunnel's name), the **public address it came from**, the **tunnel address it was given**, when it started (the firewall's own sign-in time when it gives one), when it ended (the last read that listed it, so to within 2 minutes) and its traffic. A reconnection is a new session. When a kind of VPN can't be read, its sessions stay open rather than being taken as ended. History is kept for 400 days.
+
+- **At a glance:** connected now (SSL and IPsec), people and sessions today (Sri Lanka time) and in the last 7 days, the average session length, and when the history was last read.
+- **Sessions:** connected first, then the newest, with search (person, department, either address, tunnel), status, kind and period filters, paging and an Excel, CSV or text export (audited).
+- **Each person** is matched to Microsoft Intune by sign-in name (a `DOMAIN\` prefix is ignored, and an account without a domain matches the part before @): their name and department, their DF-Atlas account, each Intune device with its compliance and encryption, where Discovery last saw it and DF-Atlas's decision on it, their VPN use over 30 days, the public addresses they connected from, and their recent sessions.
+
+In **Live**, VPN users show who, from → to, how long and how much, with a link to their history; dial-up IPsec connections are listed with the VPN users, not counted as site-to-site tunnels; every table has its own search and pages; and duplicate rows the firewall sends are merged.
+

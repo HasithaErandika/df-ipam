@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/ui'
 import { useRouteTab } from '../../lib/tabs'
 import { FirewallImport } from './FirewallImport'
 import { LiveView } from './LiveView'
+import { VpnView } from './VpnView'
 
 /**
  * The connected FortiGate, its own section: what it reports now (Live), and
@@ -10,7 +11,7 @@ import { LiveView } from './LiveView'
  * reads the firewall.
  */
 export function FirewallPage() {
-  const tab = useRouteTab(['live', 'import'])
+  const tab = useRouteTab(['live', 'vpn', 'import'])
   const { tab: raw } = useParams()
   if (!raw) return <Navigate to="/firewall/live" replace />
   if (raw === 'review') return <Navigate to="/firewall/import" replace />
@@ -18,6 +19,12 @@ export function FirewallPage() {
     return <>
       <PageHeader title="Firewall · Live" description="What the FortiGate reports now, read every 10 seconds and never stored. DF-Atlas never changes the firewall." />
       <LiveView />
+    </>
+  }
+  if (tab === 'vpn') {
+    return <>
+      <PageHeader title="Firewall · VPN" description="Who is connected over VPN now, and every session before it: the person, the public address they came from, the tunnel address they were given, when, for how long and how much traffic. Each person is linked to their Microsoft Intune devices and to Discovery." />
+      <VpnView />
     </>
   }
   return <>

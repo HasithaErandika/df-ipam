@@ -2,15 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { ApiError, get, post } from '../../lib/api'
 import { Button, Details, ErrorState, Field, FormError, Input, Notice, SkeletonRows } from '../../components/ui'
+import { Link } from 'react-router'
+import type { SoftwareRead } from '../../lib/types'
 import { Section, when } from '../shared/DetailParts'
+import { sourceNames } from '../software/kinds'
 
-interface Pkg { name: string; version: string; publisher?: string }
-interface Software {
-  os: string; source: string; packages: Pkg[]; packageCount: number
-  sshUser: string; sshPort: number; hostKey: string; readAt: string; readBy: string
+type Software = SoftwareRead
+
+/** What changed at the last read, in a few words. */
+function changeText(s: Software): string {
+  const c = s.changes ?? {}
+  if (!c.since) return 'First read'
+  const [a, r, u] = [c.added?.length ?? 0, c.removed?.length ?? 0, c.changed?.length ?? 0]
+  return a + r + u ? `${a} added, ${r} removed, ${u} updated` : 'Nothing'
 }
-
-const sourceNames: Record<string, string> = { dpkg: 'Debian packages (dpkg)', rpm: 'RPM packages', apk: 'Alpine packages (apk)', windows: 'Windows installed programs' }
 
 /** The username and password are kept only in this form, sent for one read, then cleared. */
 function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onDone: () => void }) {
@@ -18,7 +23,7 @@ function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onD
   const [form, setForm] = useState({ username: last?.sshUser ?? '', password: '', port: String(last?.sshPort ?? 22) })
   const read = useMutation({
     mutationFn: (trustNewKey: boolean) => post<Software>(`/ip-addresses/${id}/software`, { username: form.username, password: form.password, port: Number(form.port), trustNewKey }),
-    meta: { inlineError: true, success: (_trust: boolean, s: Software) => `Read ${s.packageCount} installed package${s.packageCount === 1 ? '' : 's'}.` },
+    meta: { inlineError: true, success: (_trust: boolean, s: Software) => `Read ${s.packageCount} installed item${s.packageCount === 1 ? '' : 's'}.` },
     onSettled: () => setForm((f) => ({ ...f, password: '' })),
     onSuccess: (s) => { qc.setQueryData(['/ip-addresses', id, 'software'], s); onDone() },
   })
@@ -28,7 +33,7 @@ function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onD
   const submit = (e: FormEvent) => { e.preventDefault(); if (ok) read.mutate(false) }
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border border-line p-3" autoComplete="off">
-      <p className="text-[12.5px] text-ink-2">Signs in over SSH and lists installed software with read-only commands. The password is used for this read only: it is never stored.</p>
+      <p className="text-[12.5px] text-ink-2">Signs in over SSH and lists installed programs, packages and roles with read-only commands. The password is used for this read only: it is never stored.</p>
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_90px]">
         <Field label="Username" htmlFor="sw-user"><Input id="sw-user" value={form.username} autoComplete="off" onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} /></Field>
         <Field label="Password" htmlFor="sw-pass"><Input id="sw-pass" type="password" value={form.password} autoComplete="new-password" onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} /></Field>
@@ -47,25 +52,6 @@ function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onD
   )
 }
 
-function PackageList({ list }: { list: Pkg[] }) {
-  const [q, setQ] = useState('')
-  const shown = q ? list.filter((p) => `${p.name} ${p.version} ${p.publisher ?? ''}`.toLowerCase().includes(q.toLowerCase())) : list
-  return (
-    <div className="mt-3 space-y-2">
-      <Input aria-label="Filter software" placeholder="Filter by name, version or publisher" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="max-h-72 overflow-auto rounded-md border border-line">
-        <table className="w-full text-[12.5px]">
-          <thead className="sticky top-0 bg-surface-2 text-left text-ink-3"><tr><th className="px-3 py-1.5 font-medium">Name</th><th className="px-3 py-1.5 font-medium">Version</th><th className="hidden px-3 py-1.5 font-medium sm:table-cell">Publisher</th></tr></thead>
-          <tbody>
-            {shown.map((p) => <tr key={`${p.name}\t${p.version}`} className="border-t border-line"><td className="px-3 py-1 break-all">{p.name}</td><td className="px-3 py-1 font-mono break-all">{p.version}</td><td className="hidden px-3 py-1 sm:table-cell">{p.publisher}</td></tr>)}
-          </tbody>
-        </table>
-        {shown.length === 0 && <p className="px-3 py-4 text-center text-ink-3">Nothing matches.</p>}
-      </div>
-    </div>
-  )
-}
-
 /** A server's installed software, read over SSH when someone asks. */
 export function SoftwareSection({ id, canEdit }: { id: string; canEdit: boolean }) {
   const q = useQuery({ queryKey: ['/ip-addresses', id, 'software'], queryFn: () => get<Software | null>(`/ip-addresses/${id}/software`) })
@@ -79,12 +65,11 @@ export function SoftwareSection({ id, canEdit }: { id: string; canEdit: boolean 
             {s ? <>
               <Details items={[
                 ['Operating system', s.os || 'Not reported'],
-                ['From', sourceNames[s.source] ?? 'No package manager found'],
-                ['Packages', String(s.packageCount)],
+                ['Installed', `${s.packageCount} items · ${sourceNames[s.source] ?? 'no package manager found'}`],
                 ['Read', <span key="r">{when(s.readAt)}{s.readBy ? ` by ${s.readBy}` : ''}, as {s.sshUser}</span>],
-                ['SSH key', <span key="k" className="font-mono text-[12px] break-all">{s.hostKey}</span>],
+                ['Changed since the read before', changeText(s)],
               ]} />
-              {s.packages.length > 0 && <PackageList list={s.packages} />}
+              <Link className="mt-2 inline-block text-[13px] font-medium text-accent hover:underline" to={`/software?server=${id}`}>Open the full list, system details and changes ›</Link>
             </> : <p className="text-[13px] text-ink-2">Not read yet.{canEdit ? ' Read it over SSH with an account on the server.' : ''}</p>}
             {canEdit && (reading
               ? <div className="mt-3"><ReadForm id={id} last={s} onDone={() => setReading(false)} /></div>

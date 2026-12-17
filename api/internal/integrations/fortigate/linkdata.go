@@ -100,6 +100,11 @@ func (c *Client) Routes(ctx context.Context) ([]Route, error) {
 	return out, c.get(ctx, "/api/v2/cmdb/router/static", &out)
 }
 
+// DialUp says the tunnel is one remote user's dial-up connection.
+func (t TunnelStat) DialUp() bool {
+	return strings.TrimSpace(t.XAuth) != "" || strings.TrimSpace(t.Username) != "" || t.Parent != "" || strings.EqualFold(t.Type, "dialup")
+}
+
 // Up says whether any of the tunnel's phase 2 selectors is up, and how many are.
 func (t TunnelStat) Up() (int, int) {
 	up := 0

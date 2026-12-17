@@ -14,10 +14,10 @@ const roles: Record<string, string[]> = {
 }
 
 const labels = (role: string) => navFor(roles[role]).flatMap((g) => g.items.map((i) => i.label))
-const network = ['Discovery', 'Servers', 'Devices', 'Alerts']
-const firewallAll = ['Live', 'Import']
-const firewallEdit = ['Live', 'Import']
-const firewallView = ['Live']
+const network = ['Discovery', 'Servers', 'Software', 'Devices', 'Alerts']
+const firewallAll = ['Live', 'VPN', 'Import']
+const firewallEdit = ['Live', 'VPN', 'Import']
+const firewallView = ['Live', 'VPN']
 const links = ['Overview', 'All Network Links', 'Service Providers', 'Contract Renewals']
 const readLinks = ['Overview', 'All Network Links', 'Service Providers']
 

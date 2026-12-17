@@ -52,3 +52,16 @@ export function useClampPage(paging: Paging, meta: PageMeta | undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, last])
 }
+
+/**
+ * Pages a list already in memory (such as the firewall's live tables) the
+ * same way as a server list: page and size in the URL under its own prefix.
+ */
+export function useLocalPages<T>(all: T[], prefix: string, defaultSize = 10): { rows: T[]; meta: PageMeta; paging: Paging } {
+  const paging = usePaging(prefix, defaultSize)
+  const pages = Math.max(1, Math.ceil(all.length / paging.pageSize))
+  const page = Math.min(paging.page, pages)
+  const rows = all.slice((page - 1) * paging.pageSize, page * paging.pageSize)
+  const meta: PageMeta = { page, pageSize: paging.pageSize, total: all.length, totalPages: pages, hasNext: page < pages, hasPrev: page > 1 }
+  return { rows, meta, paging }
+}

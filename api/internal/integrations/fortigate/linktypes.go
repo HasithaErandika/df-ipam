@@ -26,6 +26,12 @@ type TunnelStat struct {
 	InBytes  uint64 `json:"incoming_bytes"`
 	OutBytes uint64 `json:"outgoing_bytes"`
 	Comments string `json:"comments"`
+	// A dial-up client's own tunnel names its parent and user. Those are
+	// people (VPN users), not site-to-site tunnels.
+	Parent   string `json:"parent"`
+	Type     string `json:"type"`
+	XAuth    string `json:"xauth_user"`
+	Username string `json:"username"`
 	ProxyIDs []struct {
 		Status string `json:"status"`
 	} `json:"proxyid"`

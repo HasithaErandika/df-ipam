@@ -97,7 +97,7 @@ func (s *sampler) read(ctx context.Context, client *fortigate.Client) (liveView,
 func copyView(v liveView) liveView {
 	v.Interfaces = append([]liveIface(nil), v.Interfaces...)
 	v.Tunnels = append([]liveTunnel(nil), v.Tunnels...)
-	v.VPNUsers = append([]fortigate.VPNUser(nil), v.VPNUsers...)
+	v.VPNUsers = append([]fortigate.VPNSession(nil), v.VPNUsers...)
 	return v
 }
 

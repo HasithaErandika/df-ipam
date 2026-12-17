@@ -91,6 +91,7 @@ func run() error {
 	scan.BeforeRules, firewall.BeforeRules = directory.Rematch, directory.Rematch
 	go scan.Run(ctx)
 	go firewall.Run(ctx)
+	go firewall.RunVPN(ctx) // VPN session history, every 2 minutes
 	go directory.Run(ctx)
 	// Switches are read over SNMP, read-only, with credentials sealed by the same key.
 	switches := snmp.NewSyncer(pool, keys)

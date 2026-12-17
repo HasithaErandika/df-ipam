@@ -1,0 +1,122 @@
+package fortigate
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+)
+
+// VPNSession is one person connected over VPN right now: who, from which
+// public address, to which tunnel address, since when and how much traffic.
+type VPNSession struct {
+	User     string `json:"user"`
+	Kind     string `json:"kind"`   // ssl, ipsec
+	Tunnel   string `json:"tunnel"` // the IPsec tunnel's name
+	From     string `json:"from"`   // the public address it came from
+	TunnelIP string `json:"tunnelIp"`
+	// Since is the firewall's own text for the sign-in time (SSL only).
+	Since       string     `json:"since"`
+	ConnectedAt *time.Time `json:"connectedAt"`
+	BytesIn     uint64     `json:"bytesIn"`  // from the client
+	BytesOut    uint64     `json:"bytesOut"` // to the client
+}
+
+// VPNRead is one read of both VPN lists. A kind that couldn't be read keeps
+// its error, so its sessions aren't taken as ended.
+type VPNRead struct {
+	Sessions []VPNSession
+	SSLErr   error
+	IPsecErr error
+}
+
+// ReadVPN reads SSL sessions and dial-up IPsec tunnels at the same time.
+func (c *Client) ReadVPN(ctx context.Context) VPNRead {
+	var ssl []sslSession
+	var ipsec []ipsecTunnel
+	var r VPNRead
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { defer wg.Done(); r.SSLErr = c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl) }()
+	go func() { defer wg.Done(); r.IPsecErr = c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec) }()
+	wg.Wait()
+	now := time.Now()
+	r.Sessions = []VPNSession{}
+	for _, s := range ssl {
+		r.Sessions = append(r.Sessions, sslToSession(s))
+	}
+	for _, t := range ipsec {
+		if u := t.user(); u != "" {
+			r.Sessions = append(r.Sessions, ipsecToSession(t, u, now))
+		}
+	}
+	return r
+}
+
+// VPNUsers is ReadVPN for Live: it fails only when neither list could be read.
+func (c *Client) VPNUsers(ctx context.Context) ([]VPNSession, error) {
+	r := c.ReadVPN(ctx)
+	if r.SSLErr != nil && r.IPsecErr != nil {
+		return nil, r.SSLErr
+	}
+	return dedupe(r.Sessions), nil
+}
+
+// dedupe keeps one row per connection: FortiOS can list a session twice (a
+// web-mode and a tunnel-mode entry, or a dial-up parent and its instance).
+// The row with a tunnel address and the most traffic wins.
+func dedupe(list []VPNSession) []VPNSession {
+	out := []VPNSession{}
+	at := map[string]int{}
+	for _, s := range list {
+		k := s.Kind + "|" + strings.ToLower(s.User) + "|" + s.From
+		if s.TunnelIP != "" {
+			k += "|" + s.TunnelIP
+		}
+		if i, ok := at[k]; ok {
+			if out[i].BytesIn+out[i].BytesOut < s.BytesIn+s.BytesOut {
+				out[i] = s
+			}
+			continue
+		}
+		at[k] = len(out)
+		out = append(out, s)
+	}
+	return out
+}
+
+func sslToSession(s sslSession) VPNSession {
+	v := VPNSession{User: strings.TrimSpace(s.User), Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
+	if s.LoginAt > 0 {
+		t := time.Unix(int64(s.LoginAt), 0)
+		v.ConnectedAt = &t
+	}
+	for _, sub := range s.Subsessions {
+		if v.TunnelIP == "" && ok4(sub.AIP) {
+			v.TunnelIP = sub.AIP // web-mode sessions have none
+		}
+		v.BytesIn += uint64(sub.InBytes)
+		v.BytesOut += uint64(sub.OutBytes)
+	}
+	return v
+}
+
+// unixAfter tells a Unix time from an uptime in creation_time: nothing is up
+// for more than ten years.
+const unixAfter = 10 * 365 * 24 * 3600
+
+func ipsecToSession(t ipsecTunnel, user string, now time.Time) VPNSession {
+	v := VPNSession{User: user, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway, BytesIn: uint64(t.InBytes), BytesOut: uint64(t.OutBytes)}
+	if ips := t.clients(); len(ips) > 0 {
+		v.TunnelIP = ips[0]
+	}
+	switch c := int64(t.Created); {
+	case c > unixAfter:
+		at := time.Unix(c, 0)
+		v.ConnectedAt = &at
+	case c > 0:
+		at := now.Add(-time.Duration(c) * time.Second).Truncate(time.Second)
+		v.ConnectedAt = &at
+	}
+	return v
+}

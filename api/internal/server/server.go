@@ -24,6 +24,7 @@ import (
 	"dfipam/api/internal/modules/reports"
 	"dfipam/api/internal/modules/signin"
 	"dfipam/api/internal/modules/software"
+	"dfipam/api/internal/modules/vpn"
 	"dfipam/api/internal/platform/db"
 	"dfipam/api/internal/platform/httpx"
 	"dfipam/api/internal/platform/mail"
@@ -128,6 +129,7 @@ func New(d Deps) (*gin.Engine, *auth.Guard) {
 	account.NewHandler(d.Conn).Register(guard)
 	inventory.NewHandler(d.Conn).Register(guard)
 	software.New(d.Conn).Register(guard)
+	vpn.New(d.Conn, d.FortiGate).Register(guard)
 	alerts.New(d.Conn).Register(guard)
 	notifications.New(d.Conn, d.Mailer, d.AppBaseURL).Register(guard)
 	allocationlite.New(d.Conn).Register(guard)

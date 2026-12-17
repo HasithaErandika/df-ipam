@@ -2,7 +2,6 @@ package fortigate
 
 import (
 	"context"
-	"strings"
 )
 
 // What the firewall knows that can become networks, devices and register
@@ -93,54 +92,6 @@ func (c *Client) Devices(ctx context.Context) ([]Detected, error) {
 func (c *Client) Known(ctx context.Context) ([]Entry, error) {
 	entries, _, err := c.ReadAll(ctx)
 	return entries, err
-}
-
-// VPNUser is one person connected over VPN right now.
-type VPNUser struct {
-	User     string `json:"user"`
-	Kind     string `json:"kind"` // ssl, ipsec
-	Tunnel   string `json:"tunnel"`
-	From     string `json:"from"`
-	TunnelIP string `json:"tunnelIp"`
-	Since    string `json:"since"`
-}
-
-// VPNUsers reads the SSL VPN sessions and dial-up IPsec tunnels with a user.
-// Either may be missing on a firewall that doesn't run that kind of VPN.
-func (c *Client) VPNUsers(ctx context.Context) ([]VPNUser, error) {
-	var ssl []struct {
-		sslSession
-		LastLogin string `json:"last_login_time"`
-	}
-	sslErr := c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl)
-	var ipsec []ipsecTunnel
-	ipsecErr := c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec)
-	if sslErr != nil && ipsecErr != nil {
-		return nil, sslErr
-	}
-	out := []VPNUser{}
-	for _, s := range ssl {
-		u := VPNUser{User: strings.TrimSpace(s.User), Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
-		for _, sub := range s.Subsessions {
-			if ok4(sub.AIP) {
-				u.TunnelIP = sub.AIP // web-mode sessions have none
-				break
-			}
-		}
-		out = append(out, u)
-	}
-	for _, t := range ipsec {
-		user := t.user()
-		if user == "" {
-			continue
-		}
-		u := VPNUser{User: user, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway}
-		if ips := t.clients(); len(ips) > 0 {
-			u.TunnelIP = ips[0]
-		}
-		out = append(out, u)
-	}
-	return out, nil
 }
 
 // SSLPools names the address objects SSL VPN users get their addresses from.

@@ -24,6 +24,7 @@ const LinksList = page(() => import('../features/links/LinksListPage'), 'LinksLi
 const LinkDetail = page(() => import('../features/links/LinkDetailPage'), 'LinkDetailPage')
 const LinkProviders = page(() => import('../features/links/ProvidersPage'), 'ProvidersPage')
 const LinkRenewals = page(() => import('../features/links/RenewalsPage'), 'RenewalsPage')
+const Software = page(() => import('../features/software/SoftwarePage'), 'SoftwarePage')
 const Firewall = page(() => import('../features/firewall/FirewallPage'), 'FirewallPage')
 const Monitor = page(() => import('../features/monitor/MonitorPage'), 'MonitorPage')
 
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
       // Moved to Network setup in 1.0.1.
       { path: 'network-links/import-export', element: <Navigate to="/network-setup/link-import-export" replace /> },
       { path: 'firewall/:tab?/:kind?', element: <Firewall /> },
+      { path: 'software/:tab?', element: <Software /> },
       { path: 'network-links/firewall/*', element: <Navigate to="/firewall/live" replace /> },
       { path: 'network-links/:id', element: <LinkDetail /> },
       { path: 'network-links/:id/edit', element: <LinkDetail /> },

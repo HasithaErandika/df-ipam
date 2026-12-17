@@ -32,6 +32,9 @@ func New(conn db.Conn) *Handler { return &Handler{conn: conn, slots: make(chan s
 func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/ip-addresses/:id/software", h.get, auth.InventoryView)
 	g.Handle(http.MethodPost, "/ip-addresses/:id/software", h.read, auth.InventoryEdit)
+	g.Handle(http.MethodGet, "/software/summary", h.summary, auth.InventoryView)
+	g.Handle(http.MethodGet, "/software/servers", h.servers, auth.InventoryView)
+	g.Handle(http.MethodGet, "/software/packages", h.packages, auth.InventoryView)
 }
 
 type dto struct {
@@ -44,9 +47,11 @@ type dto struct {
 	HostKey      string          `db:"ssh_host_key" json:"hostKey"`
 	ReadAt       time.Time       `db:"read_at" json:"readAt"`
 	ReadBy       string          `db:"read_by" json:"readBy"`
+	Facts        json.RawMessage `db:"facts" json:"facts"`
+	Changes      json.RawMessage `db:"changes" json:"changes"`
 }
 
-const selectSQL = `SELECT w.os, w.source, w.packages, w.package_count, w.ssh_user, w.ssh_port, w.ssh_host_key, w.read_at,
+const selectSQL = `SELECT w.os, w.source, w.packages, w.package_count, w.ssh_user, w.ssh_port, w.ssh_host_key, w.read_at, w.facts, w.changes,
 	COALESCE(NULLIF(u.display_name, ''), u.email, '') AS read_by
 	FROM server_software w LEFT JOIN users u ON u.id = w.read_by WHERE w.ip_address_id = $1::uuid`
 
@@ -100,23 +105,56 @@ func (h *Handler) target(c *gin.Context, id string) (target, error) {
 	return target{ip: addr, hostKey: key}, err
 }
 
-// save records a read and its audit row in one transaction. The packages are
-// counted in the audit row, not copied.
+// save records a read and its audit row in one transaction, with what
+// changed since the read before. The packages are counted in the audit row,
+// not copied.
 func (h *Handler) save(c *gin.Context, id string, in input, inv sshinv.Inventory) error {
-	packages, err := json.Marshal(inv.Packages)
-	if err != nil {
-		return err
-	}
 	return db.InTx(c, h.conn, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(c, `INSERT INTO server_software (ip_address_id, os, source, packages, package_count, ssh_user, ssh_port, ssh_host_key, read_at, read_by)
-			VALUES ($1::uuid, $2, $3, $4::jsonb, $5, $6, $7, $8, now(), $9::uuid)
-			ON CONFLICT (ip_address_id) DO UPDATE SET os = EXCLUDED.os, source = EXCLUDED.source, packages = EXCLUDED.packages,
-				package_count = EXCLUDED.package_count, ssh_user = EXCLUDED.ssh_user, ssh_port = EXCLUDED.ssh_port,
-				ssh_host_key = EXCLUDED.ssh_host_key, read_at = now(), read_by = EXCLUDED.read_by`,
-			id, inv.OS, inv.Source, string(packages), len(inv.Packages), in.Username, in.Port, inv.HostKey, auth.Current(c).UserID); err != nil {
+		changes, err := h.compare(c, tx, id, inv.Packages)
+		if err != nil {
 			return err
 		}
-		return audit.Write(c, tx, audit.Entry{ActorID: auth.Current(c).UserID, Action: "software_read", ObjectType: "ip_address", ObjectID: id,
-			New: gin.H{"os": inv.OS, "source": inv.Source, "packages": len(inv.Packages), "sshUser": in.Username, "sshPort": in.Port, "hostKey": inv.HostKey}})
+		packages, _ := json.Marshal(inv.Packages)
+		facts := []byte("{}")
+		if inv.Facts != nil {
+			facts, _ = json.Marshal(inv.Facts)
+		}
+		diff := []byte("{}") // the first read has nothing to compare with
+		if changes != nil {
+			diff, _ = json.Marshal(changes)
+		}
+		if _, err := tx.Exec(c, `INSERT INTO server_software (ip_address_id, os, source, packages, package_count, ssh_user, ssh_port, ssh_host_key, read_at, read_by, facts, changes)
+			VALUES ($1::uuid, $2, $3, $4::jsonb, $5, $6, $7, $8, now(), $9::uuid, $10::jsonb, $11::jsonb)
+			ON CONFLICT (ip_address_id) DO UPDATE SET os = EXCLUDED.os, source = EXCLUDED.source, packages = EXCLUDED.packages,
+				package_count = EXCLUDED.package_count, ssh_user = EXCLUDED.ssh_user, ssh_port = EXCLUDED.ssh_port,
+				ssh_host_key = EXCLUDED.ssh_host_key, read_at = now(), read_by = EXCLUDED.read_by, facts = EXCLUDED.facts, changes = EXCLUDED.changes`,
+			id, inv.OS, inv.Source, string(packages), len(inv.Packages), in.Username, in.Port, inv.HostKey, auth.Current(c).UserID, string(facts), string(diff)); err != nil {
+			return err
+		}
+		summary := gin.H{"os": inv.OS, "source": inv.Source, "packages": len(inv.Packages), "sshUser": in.Username, "sshPort": in.Port, "hostKey": inv.HostKey}
+		if changes != nil {
+			summary["added"], summary["removed"], summary["changed"] = len(changes.Added), len(changes.Removed), len(changes.Changed)
+		}
+		return audit.Write(c, tx, audit.Entry{ActorID: auth.Current(c).UserID, Action: "software_read", ObjectType: "ip_address", ObjectID: id, New: summary})
 	})
+}
+
+// compare locks the read before, if any, and says what changed since. The
+// first read of a server has nothing to compare with.
+func (h *Handler) compare(c *gin.Context, tx pgx.Tx, id string, fresh []sshinv.Package) (*Changes, error) {
+	var raw []byte
+	var at time.Time
+	err := tx.QueryRow(c, `SELECT packages, read_at FROM server_software WHERE ip_address_id = $1::uuid FOR UPDATE`, id).Scan(&raw, &at)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var old []sshinv.Package
+	if err := json.Unmarshal(raw, &old); err != nil {
+		return nil, err
+	}
+	d := diff(old, fresh, at)
+	return &d, nil
 }

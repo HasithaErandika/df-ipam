@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Card, DataTable, EmptyState, ErrorState, Notice, SkeletonRows, Switch } from '../../components/ui'
+import { Link } from 'react-router'
+import { Card, DataTable, EmptyState, ErrorState, FilterBar, Notice, SearchInput, SkeletonRows, Switch, type Column } from '../../components/ui'
+import { useLocalPages } from '../../lib/paging'
 import { ApiError, get } from '../../lib/api'
 import { formatAgo, formatCount } from '../../lib/format'
 import { ifaceColumns, tunnelColumns, tunnelState, vpnColumns } from './liveColumns'
@@ -35,6 +37,27 @@ function LiveBadge({ at, fetching }: { at: string; fetching: boolean }) {
   )
 }
 
+/**
+ * One live table with its own search and pages (kept in the URL under prefix),
+ * so a firewall with hundreds of tunnels or users stays readable.
+ */
+function LiveTable<T>({ rows, columns, rowKey, prefix, search, placeholder, empty, query }: {
+  rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; prefix: string
+  search: (r: T) => string; placeholder: string; empty: string; query: Parameters<typeof DataTable>[0]['query']
+}) {
+  const [q, setQ] = useState('')
+  const shown = q ? rows.filter((r) => search(r).toLowerCase().includes(q.toLowerCase())) : rows
+  const page = useLocalPages(shown, prefix, 10)
+  return <>
+    {rows.length > 10 && <FilterBar active={q ? 1 : 0} onClear={() => setQ('')}><SearchInput value={q} onChange={setQ} placeholder={placeholder} className="w-72 max-sm:w-full" /></FilterBar>}
+    <DataTable columns={columns} rows={page.rows} query={query} rowKey={rowKey} meta={rows.length > 10 ? page.meta : undefined} paging={page.paging}
+      pageSizes={[10, 25, 50, 100]} filtered={{ active: q ? 1 : 0, clear: () => setQ('') }} empty={{ title: empty }} />
+  </>
+}
+
+/** One row per name: a firewall can list an interface or tunnel twice across VDOMs or aggregates. */
+const uniqueBy = <T,>(list: T[], key: (x: T) => string) => [...new Map(list.map((x) => [key(x), x])).values()]
+
 /** What the firewall says right now, refreshed every 10 seconds. Nothing is stored. */
 export function LiveView() {
   const q = useFirewallLive()
@@ -46,7 +69,8 @@ export function LiveView() {
       ? <EmptyState title="No firewall connected" body="An administrator connects the FortiGate in System > FortiGate, with its address and a read-only API token whose profile can read System, Network and VPN." />
       : <ErrorState error={q.error} onRetry={() => void q.refetch()} />}</Card>
   }
-  const v = q.data
+  const v = { ...q.data, interfaces: uniqueBy(q.data.interfaces, (i) => i.name), tunnels: uniqueBy(q.data.tunnels, (t) => t.name),
+    vpnUsers: uniqueBy(q.data.vpnUsers, (u) => `${u.kind}|${u.user.toLowerCase()}|${u.from}|${u.tunnelIp}`) }
   const wans = v.interfaces.filter((i) => i.link || i.role === 'wan')
   const others = v.interfaces.filter((i) => !wans.includes(i))
   const tunnels = [...v.tunnels].sort((a, b) => Number(tunnelState(a) === 'up') - Number(tunnelState(b) === 'up'))
@@ -63,12 +87,12 @@ export function LiveView() {
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <UpTile label="WAN lines" up={wans.filter((i) => i.up).length} total={wans.length} hint="Internet and leased lines" />
-        <UpTile label="IPsec tunnels" up={tunnelsUp} total={v.tunnels.length} hint="Site-to-site and dial-up" />
-        <div className="rounded-md border border-line bg-surface px-4 py-3">
+        <UpTile label="IPsec tunnels" up={tunnelsUp} total={v.tunnels.length} hint={v.dialUps ? `Site-to-site · ${v.dialUps} dial-up users apart` : 'Site-to-site'} />
+        <Link to="/firewall/vpn" className="rounded-md border border-line bg-surface px-4 py-3 hover:border-accent" title="Open the VPN history">
           <div className="text-[12px] font-medium text-ink-3">VPN users</div>
           <div className="mt-1 text-[22px] leading-none font-semibold text-ink tabular-nums">{formatCount(v.vpnUsers.length)}</div>
-          <div className="mt-1.5 text-[12px] text-ink-3">{ssl} SSL · {v.vpnUsers.length - ssl} IPsec</div>
-        </div>
+          <div className="mt-1.5 text-[12px] text-ink-3">{ssl} SSL · {v.vpnUsers.length - ssl} IPsec · history ›</div>
+        </Link>
         <LoadTile label="CPU" pct={v.cpu} hint="Last minute" />
         <LoadTile label="Memory" pct={v.memory} />
         <div className="rounded-md border border-line bg-surface px-4 py-3">
@@ -77,23 +101,27 @@ export function LiveView() {
           <div className="mt-1.5 text-[12px] text-ink-3">Open connections</div>
         </div>
       </div>
-      {v.problems.length > 0 && <Notice tone="warn">Not everything could be read: {v.problems.join(' · ')}. Check the API token's admin profile.</Notice>}
+      {v.problems.length > 0 && <Notice tone="warn">Not everything could be read: {v.problems.join(' · ')}. A refused read (401 or 403) means the API token's admin profile can't read that part; other answers are the firewall's.</Notice>}
       <section className="space-y-2">
         <h3 className="text-[13px] font-semibold text-ink">WAN lines <span className="font-normal text-ink-3">· download is what the firewall receives; bars and the dashed line are the line's bandwidth</span></h3>
         {wans.length
           ? <div className="grid gap-3 lg:grid-cols-2">{wans.map((i) => <WanCard key={i.name} i={i} samples={history[i.name] ?? []} />)}</div>
           : <Card><EmptyState title="No WAN interfaces" body="The firewall reports no interface with the WAN role, and none is recorded as a network link." /></Card>}
       </section>
-      <Card title="IPsec tunnels" subtitle={v.tunnels.length ? `${tunnelsUp} of ${v.tunnels.length} up · down ones first` : undefined}>
-        <DataTable columns={tunnelColumns} rows={tunnels} query={q} rowKey={(t) => t.name} empty={{ title: 'No IPsec tunnels on this firewall' }} />
+      <Card title="Site-to-site IPsec tunnels" subtitle={v.tunnels.length ? `${tunnelsUp} of ${v.tunnels.length} up · down ones first${v.dialUps ? ` · ${v.dialUps} dial-up connections are listed under VPN users` : ''}` : undefined}>
+        <LiveTable rows={tunnels} columns={tunnelColumns} rowKey={(t) => t.name} prefix="tun" query={q} empty="No site-to-site IPsec tunnels on this firewall"
+          search={(t) => `${t.name} ${t.gateway} ${t.comments} ${t.link?.name ?? ''}`} placeholder="Tunnel, gateway or link" />
       </Card>
-      <Card title="VPN users" subtitle={`${v.vpnUsers.length} connected now over SSL or dial-up IPsec`}>
-        <DataTable columns={vpnColumns} rows={v.vpnUsers} query={q} rowKey={(u) => u.kind + u.user + u.tunnelIp} empty={{ title: 'Nobody is connected over VPN' }} />
+      <Card title="VPN users connected now" subtitle={`${v.vpnUsers.length} over SSL or dial-up IPsec · from their public address to the tunnel address they were given`}
+        action={<Link to="/firewall/vpn" className="text-[12.5px] font-medium text-accent hover:underline">History and Intune devices ›</Link>}>
+        <LiveTable rows={v.vpnUsers} columns={vpnColumns} rowKey={(u) => `${u.kind}|${u.user}|${u.from}|${u.tunnelIp}`} prefix="vpn" query={q} empty="Nobody is connected over VPN"
+          search={(u) => `${u.user} ${u.from} ${u.tunnelIp} ${u.tunnel}`} placeholder="Person or address" />
       </Card>
       <Card title="Other interfaces" subtitle={`${others.length} LAN, DMZ, VLAN and management interfaces`}
         action={<Switch id="fw-all" checked={all} onChange={setAll} label="Show" />}>
         {all
-          ? <DataTable columns={ifaceColumns} rows={others} query={q} rowKey={(i) => i.name} empty={{ title: 'No other interfaces' }} />
+          ? <LiveTable rows={others} columns={ifaceColumns} rowKey={(i) => i.name} prefix="if" query={q} empty="No other interfaces"
+              search={(i) => `${i.name} ${i.alias} ${i.ip} ${i.role}`} placeholder="Interface, alias or address" />
           : <p className="px-4 py-3 text-[12.5px] text-ink-3">Hidden. Switch on Show to list them with their traffic.</p>}
       </Card>
     </div>

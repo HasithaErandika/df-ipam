@@ -35,7 +35,8 @@ function tunnel(value: unknown): FirewallLive['tunnels'][number] {
 
 function vpnUser(value: unknown): FirewallVPNUser {
   const v = record(value) ?? {}
-  return { user: text(v.user), kind: v.kind === 'ssl' ? 'ssl' : 'ipsec', tunnel: text(v.tunnel), from: text(v.from), tunnelIp: text(v.tunnelIp), since: text(v.since) }
+  return { user: text(v.user), kind: v.kind === 'ssl' ? 'ssl' : 'ipsec', tunnel: text(v.tunnel), from: text(v.from), tunnelIp: text(v.tunnelIp), since: text(v.since),
+    connectedAt: typeof v.connectedAt === 'string' && Number.isFinite(Date.parse(v.connectedAt)) ? v.connectedAt : null, bytesIn: number(v.bytesIn), bytesOut: number(v.bytesOut) }
 }
 
 const rows = (value: unknown): unknown[] => Array.isArray(value) ? value : []
@@ -47,7 +48,7 @@ const rows = (value: unknown): unknown[] => Array.isArray(value) ? value : []
 export function firewallLive(value: unknown): FirewallLive {
   const v = record(value) ?? {}
   return {
-    firewall: text(v.firewall) || 'FortiGate', at: timestamp(v.at), interfaces: rows(v.interfaces).map(iface), tunnels: rows(v.tunnels).map(tunnel), vpnUsers: rows(v.vpnUsers).map(vpnUser),
+    firewall: text(v.firewall) || 'FortiGate', at: timestamp(v.at), interfaces: rows(v.interfaces).map(iface), tunnels: rows(v.tunnels).map(tunnel), vpnUsers: rows(v.vpnUsers).map(vpnUser), dialUps: number(v.dialUps),
     cpu: nullableNumber(v.cpu), memory: nullableNumber(v.memory), sessions: nullableNumber(v.sessions), problems: rows(v.problems).filter((p): p is string => typeof p === 'string'),
   }
 }

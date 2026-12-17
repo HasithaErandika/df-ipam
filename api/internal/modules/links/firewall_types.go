@@ -48,10 +48,12 @@ type liveView struct {
 	Interfaces []liveIface  `json:"interfaces"`
 	Tunnels    []liveTunnel `json:"tunnels"`
 	// VPNUsers are the people connected over SSL or dial-up IPsec VPN now.
-	VPNUsers []fortigate.VPNUser `json:"vpnUsers"`
-	CPU      *int                `json:"cpu"`
-	Memory   *int                `json:"memory"`
-	Sessions *int                `json:"sessions"`
+	VPNUsers []fortigate.VPNSession `json:"vpnUsers"`
+	// DialUps counts dial-up IPsec connections, left out of Tunnels.
+	DialUps  int  `json:"dialUps"`
+	CPU      *int `json:"cpu"`
+	Memory   *int `json:"memory"`
+	Sessions *int `json:"sessions"`
 	// Problems are parts the firewall wouldn't give, such as those a token's
 	// admin profile can't read.
 	Problems []string `json:"problems"`

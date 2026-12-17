@@ -247,6 +247,46 @@ paths:
       description: "Permission: inventory:edit."
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/summary:
+    get:
+      summary: "Software inventory at a glance: servers that can be read, read, out of date (over 30 days), changed at their last read, and packages recorded"
+      description: "Permission: inventory:view."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/servers:
+    get:
+      summary: "Servers that can be read over SSH (Server entries, and entries on server or cloud networks), never read first, with each one's last read and what changed"
+      description: "Permission: inventory:view."
+      parameters: [{ name: q, in: query, schema: { type: string } }, { name: state, in: query, schema: { type: string, enum: [read, unread, stale, changed] } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/packages:
+    get:
+      summary: "Find a package on every server that has it, with its version"
+      description: "Permission: inventory:view. q needs at least 2 characters."
+      parameters: [{ name: q, in: query, required: true, schema: { type: string } }, { name: version, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /vpn/summary:
+    get:
+      summary: "VPN at a glance: connected now (SSL and IPsec), people and sessions today and this week, average session length, and the history reader's status"
+      description: "Permission: inventory:view."
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /vpn/sessions:
+    get:
+      summary: "VPN sessions, connected ones first: user, from (public address), to (tunnel address), start, end, length, traffic, and the person's Intune devices and DF-Atlas account"
+      description: "Permission: inventory:view."
+      parameters: [{ name: q, in: query, schema: { type: string } }, { name: user, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string, enum: [active, ended, all] } }, { name: kind, in: query, schema: { type: string, enum: [ssl, ipsec] } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /vpn/sessions/export:
+    get:
+      summary: "Download the filtered VPN history as CSV, tab-separated text or Excel (format=csv|txt|xlsx)"
+      description: "Permission: inventory:view."
+      parameters: [{ name: format, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string } }, { name: from, in: query, schema: { type: string } }, { name: to, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /vpn/person:
+    get:
+      summary: "One VPN user: name and department from Intune and Entra ID, DF-Atlas account, Intune devices with where Discovery last saw each, 30-day use, public addresses used and recent sessions"
+      description: "Permission: inventory:view."
+      parameters: [{ name: user, in: query, required: true, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /ip-addresses/{id}/software:
     get:
       summary: "A server's installed software, as last read over SSH, or null when never read"

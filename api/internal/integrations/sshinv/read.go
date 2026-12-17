@@ -14,12 +14,19 @@ import (
 // MaxPackages caps one server's list.
 const MaxPackages = 20000
 
-// Package is one installed piece of software.
+// Package is one installed piece of software. Kind says where it was found:
+// package (the package manager), program (Windows' installed programs, as
+// in Settings > Apps), snap, flatpak, manual (a folder in /opt or
+// /usr/local, installed by hand) or role (a Windows Server role).
 type Package struct {
 	Name      string `json:"name"`
 	Version   string `json:"version"`
 	Publisher string `json:"publisher,omitempty"`
+	Kind      string `json:"kind"`
 }
+
+// sections are the kinds a "@@kind" line starts.
+var sections = map[string]bool{"snap": true, "flatpak": true, "manual": true, "role": true}
 
 // Inventory is what one read found.
 type Inventory struct {
@@ -27,22 +34,13 @@ type Inventory struct {
 	Source   string    `json:"source"` // dpkg, rpm, apk or windows
 	Packages []Package `json:"packages"`
 	HostKey  string    `json:"hostKey"`
+	// Facts are what the system says about itself: os, kernel, arch,
+	// hostname, domain (Windows), cpus, memoryMb and uptimeSeconds.
+	Facts map[string]string `json:"facts"`
 }
 
-const mark = "---DFATLAS-PACKAGES---"
-
-// unixScript prints the OS name, then each package as name<TAB>version from
-// whichever package manager the server has. It only reads.
-const unixScript = `uname -s; . /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"; echo '` + mark + `';
-if command -v dpkg-query >/dev/null 2>&1; then echo dpkg; dpkg-query -W -f='${Package}\t${Version}\n';
-elif command -v rpm >/dev/null 2>&1; then echo rpm; rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\n';
-elif command -v apk >/dev/null 2>&1; then echo apk; apk info -v; fi`
-
-// windowsScript lists the uninstall registry, 64- and 32-bit, as
-// name<TAB>version<TAB>publisher. Sent encoded, so no shell quoting applies.
-const windowsScript = `$ErrorActionPreference='SilentlyContinue'; (Get-CimInstance Win32_OperatingSystem).Caption; '` + mark + `'; 'windows';
-Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' |
- Where-Object { $_.DisplayName } | ForEach-Object { $_.DisplayName + "` + "`t" + `" + $_.DisplayVersion + "` + "`t" + `" + $_.Publisher }`
+// factKeys are the facts kept; anything else a server prints is ignored.
+var factKeys = map[string]bool{"os": true, "kernel": true, "arch": true, "hostname": true, "domain": true, "cpus": true, "memoryMb": true, "uptimeSeconds": true}
 
 // Read signs in, works out whether the server is Unix-like or Windows, and
 // lists its software.
@@ -76,18 +74,40 @@ func encode(script string) string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
-// parse reads the script's output: OS lines, the mark, the source, packages.
+// parse reads the script's output: OS and fact lines, the mark, the source,
+// then packages.
 func parse(out string) Inventory {
 	head, body, _ := strings.Cut(strings.ReplaceAll(out, "\r", ""), mark)
-	inv := Inventory{OS: osName(head), Packages: []Package{}}
+	head, facts := splitFacts(head)
+	inv := Inventory{OS: osName(head), Packages: []Package{}, Facts: facts}
+	if os := facts["os"]; os != "" {
+		inv.OS = os
+	}
 	lines := strings.Split(strings.TrimSpace(body), "\n")
 	if len(lines) > 0 {
 		inv.Source, lines = text.Clean(lines[0]), lines[1:]
 	}
+	if inv.Source == "none" {
+		inv.Source = ""
+	}
+	kind := "package"
+	if inv.Source == "windows" {
+		kind = "program"
+	}
 	seen := map[string]bool{}
 	for _, l := range lines {
+		if k, ok := strings.CutPrefix(strings.TrimSpace(l), "@@"); ok {
+			if sections[k] {
+				kind = k
+			}
+			continue
+		}
 		p := parseLine(inv.Source, l)
-		key := p.Name + "\t" + p.Version
+		p.Kind = kind
+		if p.Version == "-" {
+			p.Version = ""
+		}
+		key := kind + "\t" + p.Name + "\t" + p.Version
 		if p.Name == "" || seen[key] || len(inv.Packages) >= MaxPackages {
 			continue
 		}
@@ -100,9 +120,26 @@ func parse(out string) Inventory {
 	return inv
 }
 
+// splitFacts takes the fact:key=value lines out of the head.
+func splitFacts(head string) (string, map[string]string) {
+	facts := map[string]string{}
+	var rest []string
+	for _, l := range strings.Split(head, "\n") {
+		k, v, ok := strings.Cut(strings.TrimPrefix(l, "fact:"), "=")
+		if !strings.HasPrefix(l, "fact:") || !ok {
+			rest = append(rest, l)
+			continue
+		}
+		if v = clip(v); factKeys[k] && v != "" {
+			facts[k] = v
+		}
+	}
+	return strings.Join(rest, "\n"), facts
+}
+
 func parseLine(source, line string) Package {
 	f := strings.Split(line, "\t")
-	if source == "apk" && len(f) == 1 {
+	if source == "apk" && len(f) == 1 && !strings.Contains(line, " ") {
 		f = splitAPK(f[0])
 	}
 	p := Package{Name: clip(f[0])}
@@ -110,7 +147,7 @@ func parseLine(source, line string) Package {
 		p.Version = clip(f[1])
 	}
 	if len(f) > 2 {
-		p.Publisher = clip(f[2])
+		p.Publisher = clip(strings.TrimRight(f[2], "*✓")) // snap marks verified publishers
 	}
 	return p
 }

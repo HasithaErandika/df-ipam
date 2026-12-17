@@ -92,6 +92,8 @@ export interface FirewallLive {
   interfaces: { name: string; alias: string; ip: string; role: string; up: boolean; speedMbps: number; rxBps: number | null; txBps: number | null; rxBytes: number; txBytes: number; errors: number; link: FirewallLinkRef | null }[]
   tunnels: { name: string; gateway: string; phaseUp: number; phases: number; rxBps: number | null; txBps: number | null; comments: string; link: FirewallLinkRef | null }[]
   vpnUsers: FirewallVPNUser[]
+  /** Dial-up IPsec connections: people, listed with the VPN users, not as tunnels. */
+  dialUps: number
   cpu: number | null; memory: number | null; sessions: number | null
   problems: string[]
 }
@@ -135,4 +137,8 @@ export interface FirewallInventory {
   }[]
 }
 
-export interface FirewallVPNUser { user: string; kind: 'ssl' | 'ipsec'; tunnel: string; from: string; tunnelIp: string; since: string }
+export interface FirewallVPNUser {
+  user: string; kind: 'ssl' | 'ipsec'; tunnel: string; from: string; tunnelIp: string; since: string
+  /** When the firewall says the session started. */
+  connectedAt: string | null; bytesIn: number; bytesOut: number
+}
