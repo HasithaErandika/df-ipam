@@ -35,6 +35,9 @@ func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/software/summary", h.summary, auth.InventoryView)
 	g.Handle(http.MethodGet, "/software/servers", h.servers, auth.InventoryView)
 	g.Handle(http.MethodGet, "/software/packages", h.packages, auth.InventoryView)
+	g.Handle(http.MethodGet, "/software/categories", h.categories, auth.InventoryView)
+	g.Handle(http.MethodGet, "/software/packages/export", h.exportPackages, auth.InventoryView)
+	g.Handle(http.MethodGet, "/software/servers/export", h.exportServers, auth.InventoryView)
 }
 
 type dto struct {
@@ -52,7 +55,16 @@ type dto struct {
 	Changes      json.RawMessage `db:"changes" json:"changes"`
 }
 
-const selectSQL = `SELECT w.os, w.source, w.packages, w.package_count, w.ssh_user, w.ssh_port, w.method, w.ssh_host_key, w.read_at, w.facts, w.changes,
+// itemKind is an item's kind, for reads made before kinds were recorded.
+const itemKind = `COALESCE(NULLIF(p->>'kind', ''), CASE WHEN w.source = 'windows' THEN 'program' ELSE 'package' END)`
+
+// categorised is a read's items, each with its category (software_category,
+// migration 000043), in the order they were read.
+const categorised = `(SELECT COALESCE(jsonb_agg(p || jsonb_build_object('kind', ` + itemKind + `,
+	'category', software_category(p->>'name', p->>'publisher', ` + itemKind + `)) ORDER BY n), '[]'::jsonb)
+	FROM jsonb_array_elements(w.packages) WITH ORDINALITY AS e(p, n))`
+
+const selectSQL = `SELECT w.os, w.source, ` + categorised + ` AS packages, w.package_count, w.ssh_user, w.ssh_port, w.method, w.ssh_host_key, w.read_at, w.facts, w.changes,
 	COALESCE(NULLIF(u.display_name, ''), u.email, '') AS read_by
 	FROM server_software w LEFT JOIN users u ON u.id = w.read_by WHERE w.ip_address_id = $1::uuid`
 

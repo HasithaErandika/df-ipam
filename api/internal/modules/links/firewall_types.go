@@ -44,6 +44,7 @@ type liveTunnel struct {
 	// its parent tunnel; a site-to-site tunnel has neither.
 	DialUp   bool   `json:"dialUp"`
 	User     string `json:"user"`
+	Group    string `json:"group"`
 	Parent   string `json:"parent"`
 	InBytes  uint64 `json:"inBytes"`
 	OutBytes uint64 `json:"outBytes"`

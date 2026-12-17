@@ -102,7 +102,18 @@ func (c *Client) Routes(ctx context.Context) ([]Route, error) {
 
 // DialUp says the tunnel is one remote user's dial-up connection.
 func (t TunnelStat) DialUp() bool {
-	return strings.TrimSpace(t.XAuth) != "" || strings.TrimSpace(t.Username) != "" || t.Parent != "" || strings.EqualFold(t.Type, "dialup")
+	return t.User() != "" || t.Parent != "" || strings.EqualFold(t.Type, "dialup")
+}
+
+// User is the dial-up connection's username, from whichever field the
+// firewall puts it in.
+func (t TunnelStat) User() string {
+	for _, u := range []string{t.XAuth, t.Username, t.Who.User} {
+		if u = strings.TrimSpace(u); u != "" {
+			return u
+		}
+	}
+	return ""
 }
 
 // Up says whether any of the tunnel's phase 2 selectors is up, and how many are.

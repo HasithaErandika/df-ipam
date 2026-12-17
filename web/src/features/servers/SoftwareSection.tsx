@@ -30,6 +30,8 @@ function ReadForm({ id, last, onDone }: { id: string; last: Software | null; onD
       qc.setQueryData(['/ip-addresses', id, 'software'], s)
       void qc.invalidateQueries({ queryKey: ['/software/servers'] })
       void qc.invalidateQueries({ queryKey: ['/software/summary'] })
+      void qc.invalidateQueries({ queryKey: ['/software/categories'] })
+      void qc.invalidateQueries({ queryKey: ['/software/packages'] })
       onDone()
     },
   })

@@ -30,7 +30,7 @@ export const tunnelColumns: Column<Tunnel>[] = [
   { key: 'type', header: 'Type', cell: (t) => (t.dialUp
     ? <Stack main="Dial-up" sub={t.parent ? `of ${t.parent}` : undefined} />
     : 'Site-to-site') },
-  { key: 'user', header: 'User', hideBelow: 'md', cell: (t) => (t.user ? <span className="break-all">{t.user}</span> : none) },
+  { key: 'user', header: 'Username', hideBelow: 'md', cell: (t) => (t.user ? <Stack main={<span className="break-all">{t.user}</span>} sub={t.group || undefined} /> : none) },
   { key: 'status', header: 'Status', cell: (t) => {
     const s = tunnelState(t)
     return <StateBadge tone={s === 'down' ? 'danger' : s === 'partly' ? 'warn' : 'ok'} title={`${t.phaseUp} of ${t.phases} phase 2 selectors up`}>{s === 'down' ? 'Down' : s === 'partly' ? `Partly up (${t.phaseUp}/${t.phases})` : 'Up'}</StateBadge>
@@ -44,9 +44,10 @@ export const tunnelColumns: Column<Tunnel>[] = [
 
 /** People connected now: who, from where to which address, for how long and how much. */
 export const vpnColumns: Column<VPNUser>[] = [
-  { key: 'user', header: 'User', cell: (u) => (u.user
-    ? <Link className="font-medium text-ink hover:text-accent hover:underline" to={`/firewall/vpn?person=${encodeURIComponent(u.user)}`} title="Their Intune devices and VPN history">{u.user}</Link>
-    : <span className="text-ink-3" title="The firewall lists this connection without a user name">No user name</span>) },
+  { key: 'user', header: 'Username', cell: (u) => (u.user
+    ? <Stack main={<Link className="font-medium break-all text-ink hover:text-accent hover:underline" to={`/firewall/vpn?person=${encodeURIComponent(u.user)}`} title="Their VPN history">{u.user}</Link>}
+        sub={u.group || undefined} />
+    : <span className="text-ink-3" title="The firewall lists this connection without a username">No username</span>) },
   { key: 'path', header: 'From → to', cell: (u) => <Stack main={<FromTo from={u.from || null} to={u.tunnelIp || null} />} sub={vpnKind(u.kind, u.tunnel)} /> },
   { key: 'since', header: 'Connected for', hideBelow: 'md', className: 'whitespace-nowrap',
     cell: (u) => (u.connectedAt ? <Stack main={formatDuration(secondsSince(u.connectedAt))} sub={`since ${formatDateTime(u.connectedAt)}`} /> : u.since || none) },

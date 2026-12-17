@@ -29,7 +29,7 @@ func TestRecordVPNAgainstDatabase(t *testing.T) {
 	}
 	defer tx.Rollback(ctx)
 	login := time.Now().Add(-time.Hour).Truncate(time.Second)
-	nimal := VPNSession{User: "nimal@dialogfinance.lk", Kind: "ssl", From: "203.0.113.9", TunnelIP: "10.212.134.200", ConnectedAt: &login, BytesIn: 10, BytesOut: 20}
+	nimal := VPNSession{User: "nimal@dialogfinance.lk", Group: "VPN-Staff", Kind: "ssl", From: "203.0.113.9", TunnelIP: "10.212.134.200", ConnectedAt: &login, BytesIn: 10, BytesOut: 20}
 	kamal := VPNSession{User: "kamal", Kind: "ipsec", Tunnel: "FCT_0", From: "198.51.100.4", TunnelIP: "10.10.10.5"}
 	count := func(where string) int {
 		t.Helper()
@@ -45,6 +45,9 @@ func TestRecordVPNAgainstDatabase(t *testing.T) {
 	nimal.BytesIn = 99
 	if err := RecordVPN(ctx, tx, VPNRead{Sessions: []VPNSession{nimal, kamal}}); err != nil {
 		t.Fatal(err)
+	}
+	if count(`user_group = 'VPN-Staff'`) != 1 {
+		t.Fatal("the user group should be recorded")
 	}
 	if n := count(`ended_at IS NULL`); n != 2 {
 		t.Fatalf("%d open sessions, want 2", n)

@@ -77,6 +77,7 @@ func (t *TunnelStat) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	t.InBytes, t.OutBytes = uint64(aux.InBytes), uint64(aux.OutBytes)
+	t.Who = whoFrom(b)
 	return nil
 }
 

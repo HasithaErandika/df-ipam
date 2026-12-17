@@ -106,12 +106,12 @@ const endReconnectedSQL = `UPDATE vpn_sessions v SET ended_at = v.last_seen_at
 	  AND v.remote_ip IS NOT DISTINCT FROM NULLIF(x.rip, '')::inet AND v.tunnel_ip IS NOT DISTINCT FROM NULLIF(x.tip, '')::inet
 	  AND x.started > v.last_seen_at + interval '1 minute'`
 
-const upsertSessionSQL = `INSERT INTO vpn_sessions (username, kind, tunnel, remote_ip, tunnel_ip, started_at, last_seen_at, bytes_in, bytes_out)
-	SELECT x.usr, x.kind, x.tunnel, NULLIF(x.rip, '')::inet, NULLIF(x.tip, '')::inet, LEAST(COALESCE(x.started, $9), $9), $9, x.bin, x.bout
-	FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[], $7::bigint[], $8::bigint[])
-		AS x(usr, kind, tunnel, rip, tip, started, bin, bout)
+const upsertSessionSQL = `INSERT INTO vpn_sessions (username, kind, tunnel, remote_ip, tunnel_ip, started_at, last_seen_at, bytes_in, bytes_out, user_group)
+	SELECT x.usr, x.kind, x.tunnel, NULLIF(x.rip, '')::inet, NULLIF(x.tip, '')::inet, LEAST(COALESCE(x.started, $9), $9), $9, x.bin, x.bout, x.grp
+	FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[], $7::bigint[], $8::bigint[], $10::text[])
+		AS x(usr, kind, tunnel, rip, tip, started, bin, bout, grp)
 	ON CONFLICT (kind, username, tunnel_ip, remote_ip) WHERE ended_at IS NULL DO UPDATE SET
-		last_seen_at = EXCLUDED.last_seen_at, tunnel = EXCLUDED.tunnel, started_at = LEAST(vpn_sessions.started_at, EXCLUDED.started_at),
+		last_seen_at = EXCLUDED.last_seen_at, tunnel = EXCLUDED.tunnel, user_group = COALESCE(NULLIF(EXCLUDED.user_group, ''), vpn_sessions.user_group), started_at = LEAST(vpn_sessions.started_at, EXCLUDED.started_at),
 		bytes_in = GREATEST(vpn_sessions.bytes_in, EXCLUDED.bytes_in), bytes_out = GREATEST(vpn_sessions.bytes_out, EXCLUDED.bytes_out)`
 
 // RecordVPN keeps the session history in step with one read: a session seen
@@ -135,7 +135,7 @@ func RecordVPN(ctx context.Context, conn db.Conn, r VPNRead) error {
 		if _, err := tx.Exec(ctx, endReconnectedSQL, c.users, c.kinds, c.remotes, c.tunnelIPs, c.started); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, upsertSessionSQL, c.users, c.kinds, c.tunnels, c.remotes, c.tunnelIPs, c.started, c.in, c.out, now); err != nil {
+		if _, err := tx.Exec(ctx, upsertSessionSQL, c.users, c.kinds, c.tunnels, c.remotes, c.tunnelIPs, c.started, c.in, c.out, now, c.groups); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE vpn_sessions SET ended_at = last_seen_at
@@ -150,9 +150,9 @@ func RecordVPN(ctx context.Context, conn db.Conn, r VPNRead) error {
 // vpnCols are the sessions as the parallel arrays the statements unnest, one
 // per connection (a repeated connection would update one row twice).
 type vpnCols struct {
-	users, kinds, tunnels, remotes, tunnelIPs []string
-	started                                   []*time.Time
-	in, out                                   []int64
+	users, kinds, tunnels, remotes, tunnelIPs, groups []string
+	started                                           []*time.Time
+	in, out                                           []int64
 }
 
 func vpnColumns(list []VPNSession) vpnCols {
@@ -168,6 +168,7 @@ func vpnColumns(list []VPNSession) vpnCols {
 		c.users, c.kinds, c.tunnels = append(c.users, clipText(user, 200)), append(c.kinds, s.Kind), append(c.tunnels, clipText(text.Clean(s.Tunnel), 120))
 		c.remotes, c.tunnelIPs, c.started = append(c.remotes, remote), append(c.tunnelIPs, tip), append(c.started, s.ConnectedAt)
 		c.in, c.out = append(c.in, clampInt(s.BytesIn)), append(c.out, clampInt(s.BytesOut))
+		c.groups = append(c.groups, clipText(text.Clean(s.Group), 200))
 	}
 	return c
 }

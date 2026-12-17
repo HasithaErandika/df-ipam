@@ -3,7 +3,6 @@ package fortigate
 import (
 	"context"
 	"errors"
-	"net/netip"
 	"strings"
 	"sync"
 )
@@ -30,6 +29,7 @@ type lease struct {
 }
 
 type sslSession struct {
+	Who         Who     `json:"-"`
 	User        string  `json:"user_name"`
 	RemoteHost  string  `json:"remote_host"`
 	LoginAt     flexInt `json:"last_login_timestamp"` // Unix seconds
@@ -48,6 +48,7 @@ type ipsecTunnel struct {
 	// IKEv2 dial-up (FortiClient with EAP or SAML) names its user here, and
 	// leaves xauth_user empty.
 	Username string `json:"username"`
+	Who      Who    `json:"-"`
 	Parent   string `json:"parent"` // a dial-up connection's parent tunnel
 	Type     string `json:"type"`
 	// creation_time is how long the tunnel has been up, in seconds (a Unix
@@ -139,7 +140,10 @@ func (t ipsecTunnel) user() string {
 	if u := strings.TrimSpace(t.XAuth); u != "" {
 		return u
 	}
-	return strings.TrimSpace(t.Username)
+	if u := strings.TrimSpace(t.Username); u != "" {
+		return u
+	}
+	return t.Who.User
 }
 
 // clients are the single-host addresses a dial-up tunnel hands its clients,
@@ -168,29 +172,4 @@ func appendIPsec(out []Entry, ipsec []ipsecTunnel, counts *Counts) []Entry {
 		}
 	}
 	return out
-}
-
-func ok4(s string) bool {
-	a, err := netip.ParseAddr(s)
-	return err == nil && a.Is4() && !a.IsUnspecified()
-}
-
-// singleHost reads "10.0.0.5-10.0.0.5", "10.0.0.5/32",
-// "10.0.0.5/255.255.255.255" or "10.0.0.5 255.255.255.255" as one address.
-func singleHost(subnet string) string {
-	subnet = strings.TrimSpace(subnet)
-	a, b, found := strings.Cut(subnet, "-")
-	if found {
-		if a, b = strings.TrimSpace(a), strings.TrimSpace(b); a == b && ok4(a) {
-			return a
-		}
-		return ""
-	}
-	if a, mask, ok := strings.Cut(strings.Replace(subnet, " ", "/", 1), "/"); ok && mask == "255.255.255.255" && ok4(a) {
-		return a
-	}
-	if p, err := netip.ParsePrefix(subnet); err == nil && p.Bits() == 32 && p.Addr().Is4() {
-		return p.Addr().String()
-	}
-	return ""
 }

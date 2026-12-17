@@ -46,7 +46,7 @@ func TestQueriesAgainstDatabase(t *testing.T) {
 	if err != nil || len(servers) != 2 || servers[0].Changed != 1 || servers[0].PackageCount == nil || servers[1].ReadAt != nil {
 		t.Fatalf("servers %+v %v", servers, err)
 	}
-	found, err := db.All[packageDTO](ctx, tx, `SELECT p.name, COALESCE(p.version, '') AS version, COALESCE(p.publisher, '') AS publisher, COALESCE(p.kind, '') AS kind,
+	found, err := db.All[packageDTO](ctx, tx, `SELECT p.name, COALESCE(p.version, '') AS version, COALESCE(p.publisher, '') AS publisher, p.kind, p.category,
 		i.id::text AS id, host(i.ip) AS ip, i.assigned_name AS server, w.os, w.read_at`+packagesFrom+` WHERE p.name ILIKE '%ssl%'`)
 	if err != nil || len(found) != 1 || found[0].Version != "3.0.13" || found[0].Server != "app01" {
 		t.Fatalf("packages %+v %v", found, err)

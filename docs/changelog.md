@@ -4,6 +4,14 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**Software exports to Excel.** All software (every item on every server, with its server, address, category, version, publisher and operating system), the Servers tab (each server's last read, security software and changes) and one server's own list download as Excel, with the filters on screen. Each export is in the audit log.
+
+**Software is categorised.** Every item read has a category: Security and antivirus, Remote access, Backup, Databases, Web and application servers, Virtualisation and containers, Monitoring and management agents, Office and productivity, Web browsers, Communication, Media and graphics, Development tools, Runtimes and frameworks, Drivers and hardware, Windows Server roles, Operating system and libraries, and **Other** for the rest (such as in-house applications). One database function decides it (migration 000043), so a server's details and All software always agree; earlier reads are categorised too. A server's list has category chips with counts; All software filters by category and shows on how many servers each is found; the Servers tab names each server's security software, or says none was found.
+
+**The firewall's Username.** VPN users, dial-up tunnels and the VPN history show the **Username** the FortiGate shows, from whichever field its version uses (`user_name`, `username`, `xauth_user` and others), with the user's **group**. A connection the VPN lists leave unnamed takes the name the firewall has signed in at that address (User & Authentication › Firewall Users). The group is kept in the history (migration 000043) and searchable.
+
+**Software reads show without searching.** The Servers tab put never-read servers first, so with many of them a server just read sat on the last page and was only found by searching; it now lists the most recently read first. The second tab, now **All software**, lists every item read on every server straight away instead of waiting for a search.
+
 **FortiOS 7 ARP table read.** FortiOS 7 lists the ARP table at `/api/v2/monitor/network/arp` and has no `/api/v2/monitor/system/arp`, so the scheduled read failed with "this FortiOS version has no /api/v2/monitor/system/arp endpoint". The new address is read first, and the old one on firewalls that only have it.
 
 **Windows without OpenSSH.** Software can now be read over **WinRM**, which Windows Server has on by default: HTTP 5985 with NTLM sign-in and every message encrypted (the password isn't sent), or HTTPS 5986 with the certificate trusted on the first read and checked after, like an SSH key. Choose SSH, WinRM or WinRM over HTTPS when reading; the Software page shows whether SSH or WinRM answered at the last scan, and the scanner now checks 5986 too (migration 000042). A failed server can be retried from the read dialog.

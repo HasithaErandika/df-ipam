@@ -26,3 +26,7 @@ export const methods: { value: 'ssh' | 'winrm' | 'winrm-https'; text: string; po
 ]
 
 export const methodName = (m: string | null | undefined) => methods.find((x) => x.value === m)?.text ?? 'SSH'
+
+/** Category tones: what needs a look first stands out. */
+export const categoryTone = (c: string | undefined): 'accent' | 'ok' | 'warn' | 'neutral' =>
+  c === 'Security and antivirus' ? 'ok' : c === 'Remote access' ? 'warn' : c === 'Other' || c === 'Operating system and libraries' || !c ? 'neutral' : 'accent'

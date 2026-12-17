@@ -28,6 +28,7 @@ type TunnelStat struct {
 	Comments string `json:"comments"`
 	// A dial-up client's own tunnel names its parent and user. Those are
 	// people (VPN users), not site-to-site tunnels.
+	Who      Who    `json:"-"`
 	Parent   string `json:"parent"`
 	Type     string `json:"type"`
 	XAuth    string `json:"xauth_user"`

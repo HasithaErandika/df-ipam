@@ -30,13 +30,13 @@ function tunnel(value: unknown): FirewallLive['tunnels'][number] {
   const v = record(value) ?? {}
   return {
     name: text(v.name), gateway: text(v.gateway), phaseUp: number(v.phaseUp), phases: number(v.phases), rxBps: nullableNumber(v.rxBps), txBps: nullableNumber(v.txBps), comments: text(v.comments), link: link(v.link),
-    dialUp: flag(v.dialUp), user: text(v.user), parent: text(v.parent), inBytes: number(v.inBytes), outBytes: number(v.outBytes),
+    dialUp: flag(v.dialUp), user: text(v.user), group: text(v.group), parent: text(v.parent), inBytes: number(v.inBytes), outBytes: number(v.outBytes),
   }
 }
 
 function vpnUser(value: unknown): FirewallVPNUser {
   const v = record(value) ?? {}
-  return { user: text(v.user), kind: v.kind === 'ssl' ? 'ssl' : 'ipsec', tunnel: text(v.tunnel), from: text(v.from), tunnelIp: text(v.tunnelIp), since: text(v.since),
+  return { user: text(v.user), group: text(v.group), kind: v.kind === 'ssl' ? 'ssl' : 'ipsec', tunnel: text(v.tunnel), from: text(v.from), tunnelIp: text(v.tunnelIp), since: text(v.since),
     connectedAt: typeof v.connectedAt === 'string' && Number.isFinite(Date.parse(v.connectedAt)) ? v.connectedAt : null, bytesIn: number(v.bytesIn), bytesOut: number(v.bytesOut) }
 }
 

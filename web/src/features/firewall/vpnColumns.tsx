@@ -20,17 +20,18 @@ export function FromTo({ from, to }: { from: string | null; to: string | null })
   )
 }
 
-/** The user name exactly as the firewall gives it. */
-export function Person({ user, onOpen }: { user: string; onOpen?: () => void }) {
-  if (!user) return <span className="text-ink-3" title="The firewall lists this connection without a user name">No user name</span>
-  return onOpen
+/** The Username exactly as the firewall gives it, with the user's group. */
+export function Person({ user, group, onOpen }: { user: string; group?: string; onOpen?: () => void }) {
+  if (!user) return <span className="text-ink-3" title="The firewall lists this connection without a username">No username</span>
+  const main = onOpen
     ? <button type="button" onClick={onOpen} className="cursor-pointer text-left font-medium break-all text-ink hover:text-accent hover:underline">{user}</button>
     : <span className="font-medium break-all text-ink">{user}</span>
+  return <Stack main={main} sub={group || undefined} />
 }
 
 export function sessionColumns(open: (user: string) => void): Column<VPNSession>[] {
   return [
-    { key: 'user', header: 'User', cell: (s) => <Person user={s.user} onOpen={s.user ? () => open(s.user) : undefined} /> },
+    { key: 'user', header: 'Username', cell: (s) => <Person user={s.user} group={s.group} onOpen={s.user ? () => open(s.user) : undefined} /> },
     { key: 'status', header: 'Status', cell: (s) => (s.active
       ? <StateBadge tone="ok" title={`Listed by the firewall at ${formatDateTime(s.lastSeenAt)}`}>Connected</StateBadge>
       : <StateBadge tone="neutral" title="Ended: the firewall no longer lists it">Ended</StateBadge>) },

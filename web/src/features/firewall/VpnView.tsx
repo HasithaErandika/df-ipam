@@ -51,13 +51,13 @@ export function VpnView() {
         <Tile label="Average session" value={s ? `${Math.round(s.avgMinutes7d)} min` : '—'} hint="Ended sessions, last 7 days" />
         <Tile label="Last read" value={s?.reader.lastOk ? formatAgo(s.reader.lastOk) : '—'} hint={s ? `Every ${s.everyMinutes} min, ended within that` : ''} />
       </div>
-      <Card title="Sessions" subtitle="User names as the FortiGate gives them. Connected first, then the newest. Select a user for their history."
+      <Card title="Sessions" subtitle="Usernames and groups as the FortiGate gives them. Connected first, then the newest. Select a user for their history."
         action={<div className="flex gap-2">
           <Button busy={readNow.isPending} onClick={() => readNow.mutate()}><RefreshCw size={14} aria-hidden />Read now</Button>
           <Button onClick={() => void download(`/vpn/sessions/export?format=xlsx${qs ? `&${qs}` : ''}`, 'vpn-sessions.xlsx')}><Download size={14} aria-hidden />Export</Button>
         </div>}>
         <FilterBar active={f.active} onClear={f.clear}>
-          <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="User, public or tunnel address, tunnel" className="w-80 max-sm:w-full" />
+          <SearchInput value={f.values.q} onChange={(v) => f.set('q', v)} placeholder="Username, group, public or tunnel address, tunnel" className="w-80 max-sm:w-full" />
           <Segmented label="Status" value={f.values.status} onChange={(v) => f.set('status', v)}
             options={[{ value: '', text: 'All' }, { value: 'active', text: 'Connected' }, { value: 'ended', text: 'Ended' }]} />
           <Segmented label="VPN" value={f.values.kind} onChange={(v) => f.set('kind', v)}

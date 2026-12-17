@@ -45,9 +45,12 @@ type serverDTO struct {
 	SSHUser      *string    `db:"ssh_user" json:"sshUser"`
 	SSHPort      *int       `db:"ssh_port" json:"sshPort"`
 	Method       *string    `db:"method" json:"method"`
-	Added        int        `db:"added" json:"added"`
-	Removed      int        `db:"removed" json:"removed"`
-	Changed      int        `db:"changed" json:"changed"`
+	// Security is the security software found at the last read (antivirus,
+	// endpoint protection), named.
+	Security string `db:"security" json:"security"`
+	Added    int    `db:"added" json:"added"`
+	Removed  int    `db:"removed" json:"removed"`
+	Changed  int    `db:"changed" json:"changed"`
 }
 
 const serverColumns = `SELECT i.id::text AS id, host(i.ip) AS ip, COALESCE(NULLIF(i.assigned_name, ''), NULLIF(v.hostname, ''), '') AS name, g.name AS segment,
@@ -55,11 +58,14 @@ const serverColumns = `SELECT i.id::text AS id, host(i.ip) AS ip, COALESCE(NULLI
 	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE 22 = ANY(v.open_ports) END AS ssh_open,
 	CASE WHEN v.open_ports IS NULL OR cardinality(v.open_ports) = 0 THEN NULL ELSE v.open_ports && ARRAY[5985, 5986] END AS winrm_open, v.last_seen,
 	w.os, w.package_count, w.read_at, COALESCE(NULLIF(u.display_name, ''), u.email) AS read_by, w.ssh_user, w.ssh_port, w.method,
+	COALESCE((SELECT string_agg(DISTINCT p->>'name', ', ') FROM jsonb_array_elements(w.packages) p
+		WHERE software_category(p->>'name', p->>'publisher', COALESCE(NULLIF(p->>'kind', ''), CASE WHEN w.source = 'windows' THEN 'program' ELSE 'package' END)) = 'Security and antivirus'), '') AS security,
 	COALESCE(jsonb_array_length(w.changes->'added'), 0) AS added, COALESCE(jsonb_array_length(w.changes->'removed'), 0) AS removed,
 	COALESCE(jsonb_array_length(w.changes->'changed'), 0) AS changed`
 
-// servers lists readable servers: never read first, then the oldest reads.
-func (h *Handler) servers(c *gin.Context) {
+// serverFilter reads the Servers tab's filters: free text and read state.
+// The SQL follows serversFrom, so it starts with AND.
+func serverFilter(c *gin.Context) (string, []any, error) {
 	var w db.Where
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		w.Add(`(host(i.ip) ILIKE ? ESCAPE '\' OR i.assigned_name ILIKE ? ESCAPE '\' OR v.hostname ILIKE ? ESCAPE '\' OR w.os ILIKE ? ESCAPE '\' OR g.name ILIKE ? ESCAPE '\')`, db.Contains(q))
@@ -75,13 +81,24 @@ func (h *Handler) servers(c *gin.Context) {
 		w.Raw("(jsonb_array_length(w.changes->'added') + jsonb_array_length(w.changes->'removed') + jsonb_array_length(w.changes->'changed')) > 0")
 	case "":
 	default:
-		httpx.Fail(c, httpx.Validation("state", "Choose read, never read, out of date or changed."))
+		return "", nil, httpx.Validation("state", "Choose read, never read, out of date or changed.")
+	}
+	return strings.Replace(w.SQL(), "WHERE", "AND", 1), w.Args, nil
+}
+
+// serverOrder puts the most recently read first, so a read just made is at
+// the top, then those never read.
+const serverOrder = " ORDER BY w.read_at DESC NULLS LAST, i.ip"
+
+// servers lists readable servers.
+func (h *Handler) servers(c *gin.Context) {
+	where, args, err := serverFilter(c)
+	if err != nil {
+		httpx.Fail(c, err)
 		return
 	}
-	where := strings.Replace(w.SQL(), "WHERE", "AND", 1)
 	page := httpx.ParsePage(c)
-	items, total, err := db.ListPage[serverDTO](c, h.conn, serverColumns+serversFrom+where+" ORDER BY w.read_at ASC NULLS FIRST, i.ip",
-		"SELECT count(*)"+serversFrom+where, w.Args, page)
+	items, total, err := db.ListPage[serverDTO](c, h.conn, serverColumns+serversFrom+where+serverOrder, "SELECT count(*)"+serversFrom+where, args, page)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -117,6 +134,7 @@ type packageDTO struct {
 	Version   string    `db:"version" json:"version"`
 	Publisher string    `db:"publisher" json:"publisher"`
 	Kind      string    `db:"kind" json:"kind"`
+	Category  string    `db:"category" json:"category"`
 	ID        string    `db:"id" json:"id"`
 	IP        string    `db:"ip" json:"ip"`
 	Server    string    `db:"server" json:"server"`
@@ -125,23 +143,23 @@ type packageDTO struct {
 }
 
 const packagesFrom = ` FROM server_software w JOIN ip_addresses i ON i.id = w.ip_address_id
-	CROSS JOIN LATERAL jsonb_to_recordset(w.packages) AS p(name text, version text, publisher text, kind text)`
+	CROSS JOIN LATERAL jsonb_to_recordset(w.packages) AS r(name text, version text, publisher text, kind text)
+	CROSS JOIN LATERAL (SELECT r.name, r.version, r.publisher,
+		COALESCE(NULLIF(r.kind, ''), CASE WHEN w.source = 'windows' THEN 'program' ELSE 'package' END) AS kind) k
+	CROSS JOIN LATERAL (SELECT k.name, k.version, k.publisher, k.kind, software_category(k.name, k.publisher, k.kind) AS category) p`
 
-// packages finds a package on every server that has it: which servers have
-// OpenSSL, and which version.
-func (h *Handler) packages(c *gin.Context) {
+// packageFilter reads All software's filters: free text, one server,
+// version, where it was found and category.
+func packageFilter(c *gin.Context) (db.Where, error) {
 	q := c.Query("q")
 	var v validate.V
-	v.Text("q", &q, 100, true, "Package")
-	if len([]rune(q)) < 2 {
-		v.Add("q", "Type at least 2 characters of a package name.")
-	}
-	if err := v.Err(); err != nil {
-		httpx.Fail(c, err)
-		return
-	}
+	v.Text("q", &q, 100, false, "Software")
 	var w db.Where
-	w.Add(`(p.name ILIKE ? ESCAPE '\' OR p.publisher ILIKE ? ESCAPE '\')`, db.Contains(q))
+	w.AddIf(q != "", `(p.name ILIKE ? ESCAPE '\' OR p.publisher ILIKE ? ESCAPE '\')`, db.Contains(q))
+	if id := c.Query("serverId"); id != "" {
+		v.UUID("serverId", id, true, "a server")
+		w.Add("w.ip_address_id = ?::uuid", id)
+	}
 	if ver := strings.TrimSpace(c.Query("version")); ver != "" {
 		w.Add(`p.version ILIKE ? ESCAPE '\'`, db.Contains(ver))
 	}
@@ -149,13 +167,28 @@ func (h *Handler) packages(c *gin.Context) {
 		v.OneOf("kind", k, []string{"package", "program", "snap", "flatpak", "manual", "role"}, "Kind")
 		w.Add("p.kind = ?", k)
 	}
-	if err := v.Err(); err != nil {
+	if cat := strings.TrimSpace(c.Query("category")); cat != "" {
+		v.Text("category", &cat, 60, false, "Category")
+		w.Add("p.category = ?", cat)
+	}
+	return w, v.Err()
+}
+
+const packageColumns = `SELECT p.name, COALESCE(p.version, '') AS version, COALESCE(p.publisher, '') AS publisher, p.kind, p.category,
+	i.id::text AS id, host(i.ip) AS ip, i.assigned_name AS server, w.os, w.read_at`
+
+const packageOrder = " ORDER BY lower(p.name), p.version, i.ip"
+
+// packages lists every item read on every server, or, with q, finds one: which
+// servers have OpenSSL, and which version.
+func (h *Handler) packages(c *gin.Context) {
+	w, err := packageFilter(c)
+	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	page := httpx.ParsePage(c)
-	items, total, err := db.ListPage[packageDTO](c, h.conn, `SELECT p.name, COALESCE(p.version, '') AS version, COALESCE(p.publisher, '') AS publisher, COALESCE(p.kind, '') AS kind,
-		i.id::text AS id, host(i.ip) AS ip, i.assigned_name AS server, w.os, w.read_at`+packagesFrom+w.SQL()+" ORDER BY lower(p.name), p.version, i.ip",
+	items, total, err := db.ListPage[packageDTO](c, h.conn, packageColumns+packagesFrom+w.SQL()+packageOrder,
 		"SELECT count(*)"+packagesFrom+w.SQL(), w.Args, page)
 	if err != nil {
 		httpx.Fail(c, err)

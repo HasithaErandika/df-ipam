@@ -2,7 +2,6 @@ package links
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"dfipam/api/internal/integrations/fortigate"
@@ -63,7 +62,7 @@ func (s *sampler) tunnels(ctx context.Context, client *fortigate.Client, v *live
 		counters[key] = [2]uint64{t.InBytes, t.OutBytes}
 		up, all := t.Up()
 		lt := liveTunnel{Name: t.Name, Gateway: t.Gateway, PhaseUp: up, Phases: all, Comments: t.Comments, DialUp: t.DialUp(),
-			User: firstOf(strings.TrimSpace(t.XAuth), strings.TrimSpace(t.Username)), Parent: t.Parent, InBytes: t.InBytes, OutBytes: t.OutBytes}
+			User: t.User(), Group: t.Who.Group, Parent: t.Parent, InBytes: t.InBytes, OutBytes: t.OutBytes}
 		if p, ok := s.prev[key]; ok {
 			lt.RxBps, lt.TxBps = rate(t.InBytes, p[0], seconds), rate(t.OutBytes, p[1], seconds)
 		}

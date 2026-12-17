@@ -1,7 +1,7 @@
 import { Badge, EnvironmentBadge, none, Stack, StateBadge, type Column } from '../../components/ui'
 import { formatAgo, formatDateTime } from '../../lib/format'
 import type { SoftwareHit, SoftwareServer } from '../../lib/types'
-import { kindHints, kindNames } from './kinds'
+import { categoryTone, kindHints, kindNames } from './kinds'
 
 const mono = (v: string) => <span className="font-mono text-[12.5px]">{v}</span>
 
@@ -20,6 +20,9 @@ export function serverColumns(open: (s: SoftwareServer) => void, select?: { has:
     { key: 'env', header: 'Environment', hideBelow: 'lg', cell: (s) => <EnvironmentBadge name={s.environment} colour={s.environmentColour} /> },
     { key: 'os', header: 'System', hideBelow: 'md', cell: (s) => (s.os ? <Stack main={s.os} sub={s.deviceKind || undefined} /> : s.deviceKind ? <span className="text-ink-2">{s.deviceKind}</span> : none) },
     { key: 'state', header: 'Last read', cell: (s) => <ReadState s={s} /> },
+    { key: 'security', header: 'Security software', hideBelow: 'lg', cell: (s) => (s.readAt == null ? none
+      : s.security ? <span className="text-ok" title={s.security}>{s.security}</span>
+      : <span className="text-warn" title="No antivirus or endpoint protection was found at the last read">None found</span>) },
     { key: 'items', header: 'Software', className: 'whitespace-nowrap', cell: (s) => (s.packageCount == null ? none : <Stack main={`${s.packageCount} items`}
       sub={s.added + s.removed + s.changed ? <span className="text-accent">+{s.added} −{s.removed} ~{s.changed} at last read</span> : undefined} />) },
     { key: 'access', header: 'Remote access', hideBelow: 'xl', cell: (s) => (s.sshOpen == null ? <span className="text-[12px] text-ink-3" title="The scanner hasn't checked this server's ports">Not checked</span>
@@ -35,7 +38,8 @@ export function hitColumns(open: (id: string) => void): Column<SoftwareHit>[] {
   return [
     { key: 'name', header: 'Software', cell: (h) => <Stack main={<span className="font-medium">{h.name}</span>} sub={h.publisher || undefined} /> },
     { key: 'version', header: 'Version', cell: (h) => (h.version ? mono(h.version) : none) },
-    { key: 'kind', header: 'Type', hideBelow: 'md', cell: (h) => (h.kind ? <span title={kindHints[h.kind]}><Badge>{kindNames[h.kind]}</Badge></span> : none) },
+    { key: 'category', header: 'Category', hideBelow: 'md', cell: (h) => <Badge tone={categoryTone(h.category)}>{h.category || 'Other'}</Badge> },
+    { key: 'kind', header: 'Found in', hideBelow: 'xl', cell: (h) => (h.kind ? <span title={kindHints[h.kind]} className="text-[12px] text-ink-2">{kindNames[h.kind]}</span> : none) },
     { key: 'server', header: 'Server', cell: (h) => <Stack main={<button type="button" className="cursor-pointer text-left text-ink hover:text-accent hover:underline" onClick={() => open(h.id)}>{h.server || h.ip}</button>}
       sub={<span>{mono(h.ip)}{h.os ? ` · ${h.os}` : ''}</span>} /> },
     { key: 'read', header: 'Read', hideBelow: 'lg', cell: (h) => <span title={formatDateTime(h.readAt)}>{formatAgo(h.readAt)}</span> },

@@ -74,6 +74,8 @@ export function ReadDialog({ initial, onClose }: { initial: Target[]; onClose: (
     setForm((f) => ({ ...f, password: '' }))
     void qc.invalidateQueries({ queryKey: ['/software/servers'] })
     void qc.invalidateQueries({ queryKey: ['/software/summary'] })
+    void qc.invalidateQueries({ queryKey: ['/software/categories'] })
+    void qc.invalidateQueries({ queryKey: ['/software/packages'] })
     toast.success(list.length === 1 ? `Finished reading ${label(list[0])}.` : `Finished reading ${list.length} servers.`)
   }
   const submit = (e: FormEvent) => { e.preventDefault(); if (ok && !running) void run(targets.filter((t) => results[t.id]?.state !== 'ok')) }

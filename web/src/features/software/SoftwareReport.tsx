@@ -5,12 +5,13 @@ import { useLocalPages } from '../../lib/paging'
 import type { SoftwareItem, SoftwareKind, SoftwareRead } from '../../lib/types'
 import { formatDuration } from '../firewall/format'
 import { Section } from '../shared/DetailParts'
-import { kindHints, kindNames, kindOf, methodName, sourceNames } from './kinds'
+import { categoryTone, kindHints, kindNames, kindOf, methodName, sourceNames } from './kinds'
 
 const columns = (source: string): Column<SoftwareItem>[] => [
   { key: 'name', header: 'Name', cell: (p) => <span className="font-medium break-all text-ink">{p.name}</span> },
+  { key: 'category', header: 'Category', cell: (p) => <Badge tone={categoryTone(p.category)}>{p.category || 'Other'}</Badge> },
   { key: 'version', header: 'Version', cell: (p) => (p.version ? <span className="font-mono text-[12.5px] break-all">{p.version}</span> : <span className="text-ink-3">—</span>) },
-  { key: 'kind', header: 'Type', hideBelow: 'md', cell: (p) => { const k = kindOf(p.kind, source); return <span title={kindHints[k]}><Badge tone={k === 'package' || k === 'program' ? 'neutral' : 'accent'}>{kindNames[k]}</Badge></span> } },
+  { key: 'kind', header: 'Found in', hideBelow: 'lg', cell: (p) => { const k = kindOf(p.kind, source); return <span title={kindHints[k]}><Badge tone={k === 'package' || k === 'program' ? 'neutral' : 'accent'}>{kindNames[k]}</Badge></span> } },
   { key: 'publisher', header: 'Publisher', hideBelow: 'lg', cell: (p) => p.publisher || <span className="text-ink-3">—</span> },
 ]
 
@@ -56,9 +57,15 @@ function ChangesList({ s }: { s: SoftwareRead }) {
 export function SoftwareReport({ s, prefix = 'sw' }: { s: SoftwareRead; prefix?: string }) {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState('')
+  const [category, setCategory] = useState('')
   const kinds = [...new Set(s.packages.map((p) => kindOf(p.kind, s.source)))]
-  const shown = s.packages.filter((p) => (!kind || kindOf(p.kind, s.source) === kind)
+  const counts = new Map<string, number>()
+  for (const p of s.packages) counts.set(p.category || 'Other', (counts.get(p.category || 'Other') ?? 0) + 1)
+  const categories = [...counts.entries()].sort((a, b) => b[1] - a[1])
+  const shown = s.packages.filter((p) => (!kind || kindOf(p.kind, s.source) === kind) && (!category || (p.category || 'Other') === category)
     && (!q || `${p.name} ${p.version} ${p.publisher ?? ''}`.toLowerCase().includes(q.toLowerCase())))
+  const active = (q ? 1 : 0) + (kind ? 1 : 0) + (category ? 1 : 0)
+  const clear = () => { setQ(''); setKind(''); setCategory('') }
   const page = useLocalPages(shown, prefix, 25)
   const query = { isPending: false, isError: false, error: null, refetch: () => Promise.resolve() as never, isFetching: false, isPlaceholderData: false }
   return (
@@ -66,16 +73,22 @@ export function SoftwareReport({ s, prefix = 'sw' }: { s: SoftwareRead; prefix?:
       <Section title="System"><Details items={facts(s)} /></Section>
       <Section title="Changes"><ChangesList s={s} /></Section>
       <Section title={`Installed software (${s.packageCount})`}>
+        <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Categories">
+          {categories.map(([c, n]) => (
+            <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? '' : c)}
+              className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[12px] ${category === c ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-ink-2 hover:border-accent'}`}>
+              {c} <span className="tabular-nums text-ink-3">{n}</span></button>))}
+        </div>
         <div className="rounded-md border border-line">
-          <FilterBar active={(q ? 1 : 0) + (kind ? 1 : 0)} onClear={() => { setQ(''); setKind('') }}>
+          <FilterBar active={active} onClear={clear}>
             <SearchInput value={q} onChange={setQ} placeholder="Name, version or publisher (Kaspersky, openssl…)" className="w-72 max-sm:w-full" />
             {kinds.length > 1 && <Select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="">Every type</option>
+              <option value="">Found anywhere</option>
               {kinds.map((k) => <option key={k} value={k}>{kindNames[k as SoftwareKind]} ({s.packages.filter((p) => kindOf(p.kind, s.source) === k).length})</option>)}
             </Select>}
           </FilterBar>
           <DataTable columns={columns(s.source)} rows={page.rows} query={query} rowKey={(p) => `${p.kind}\t${p.name}\t${p.version}`} meta={page.meta} paging={page.paging}
-            pageSizes={[25, 50, 100, 200]} filtered={{ active: (q ? 1 : 0) + (kind ? 1 : 0), clear: () => { setQ(''); setKind('') } }}
+            pageSizes={[25, 50, 100, 200]} filtered={{ active, clear }}
             empty={{ title: 'Nothing was listed', body: 'The account may not be allowed to list software, or the server has no package manager DF-Atlas knows.' }} />
         </div>
       </Section>

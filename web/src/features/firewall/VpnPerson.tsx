@@ -25,7 +25,8 @@ export function VpnPerson({ user, onClose }: { user: string; onClose: () => void
         <div className="space-y-5">
           <Section title="Account">
             <Details items={[
-              ['VPN user', mono(p.user)],
+              ['Username', mono(p.user)],
+              ['Group', p.recent.find((s) => s.group)?.group || null],
               ['DF-Atlas account', p.account ? <span key="a">{p.account.email}{p.account.active ? '' : ' (deactivated)'}</span> : 'None'],
             ]} />
           </Section>

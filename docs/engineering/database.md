@@ -111,5 +111,6 @@ In Docker, `docker/postgres/init` creates `dfipam_app` with its password. On ano
 | 000040 | `vpn_sessions`: the VPN history (one open row per connection, enforced by a partial unique index). RLS, policy and grants |
 | 000041 | `server_software.facts` (the system's details) and `server_software.changes` (added, removed and updated since the read before) |
 | 000042 | `server_software.method`: how the software was read (`ssh`, `winrm` or `winrm-https`); `ssh_host_key` holds the SSH key or the WinRM HTTPS certificate fingerprint |
+| 000043 | `vpn_sessions.user_group`, and the immutable `software_category(name, publisher, kind)` function every software screen uses |
 
 The seed (`make seed`, safe to repeat) loads the five environments and default settings.

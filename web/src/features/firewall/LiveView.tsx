@@ -111,12 +111,12 @@ export function LiveView() {
       </section>
       <Card title="IPsec tunnels" subtitle={v.tunnels.length ? `Every tunnel as the firewall lists it: ${tunnelsUp} of ${v.tunnels.length} up · ${v.tunnels.length - v.dialUps} site-to-site, ${v.dialUps} dial-up · down ones first` : undefined}>
         <LiveTable rows={tunnels} columns={tunnelColumns} rowKey={(t) => t.name} prefix="tun" query={q} empty="No IPsec tunnels on this firewall"
-          search={(t) => `${t.name} ${t.user} ${t.parent} ${t.gateway} ${t.comments} ${t.link?.name ?? ''}`} placeholder="Tunnel, user, gateway or link" />
+          search={(t) => `${t.name} ${t.user} ${t.group} ${t.parent} ${t.gateway} ${t.comments} ${t.link?.name ?? ''}`} placeholder="Tunnel, user, gateway or link" />
       </Card>
       <Card title="VPN users connected now" subtitle={`${v.vpnUsers.length} over SSL or dial-up IPsec · from their public address to the tunnel address they were given`}
         action={<Link to="/firewall/vpn" className="text-[12.5px] font-medium text-accent hover:underline">Session history ›</Link>}>
         <LiveTable rows={v.vpnUsers} columns={vpnColumns} rowKey={(u) => `${u.kind}|${u.user}|${u.from}|${u.tunnelIp}`} prefix="vpn" query={q} empty="Nobody is connected over VPN"
-          search={(u) => `${u.user} ${u.from} ${u.tunnelIp} ${u.tunnel}`} placeholder="User or address" />
+          search={(u) => `${u.user} ${u.group} ${u.from} ${u.tunnelIp} ${u.tunnel}`} placeholder="Username, group or address" />
       </Card>
       <Card title="Other interfaces" subtitle={`${others.length} LAN, DMZ, VLAN and management interfaces`}
         action={<Switch id="fw-all" checked={all} onChange={setAll} label="Show" />}>

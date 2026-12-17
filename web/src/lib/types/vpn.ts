@@ -1,6 +1,6 @@
 /** One VPN session from the history: who, from where, to which address, when and for how long. */
 export interface VPNSession {
-  id: string; user: string; kind: 'ssl' | 'ipsec'; tunnel: string
+  id: string; user: string; group: string; kind: 'ssl' | 'ipsec'; tunnel: string
   from: string | null; tunnelIp: string | null
   startedAt: string; lastSeenAt: string; endedAt: string | null; active: boolean; seconds: number
   bytesIn: number; bytesOut: number

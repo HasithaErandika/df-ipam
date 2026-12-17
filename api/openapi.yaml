@@ -258,11 +258,29 @@ paths:
       description: "Permission: inventory:view."
       parameters: [{ name: q, in: query, schema: { type: string } }, { name: state, in: query, schema: { type: string, enum: [read, unread, stale, changed] } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/packages/export:
+    get:
+      summary: "Download All software (every item on every server, with server, category, version and publisher) as Excel by default, or format=csv|txt, with the list's filters"
+      description: "Permission: inventory:view. Audited."
+      parameters: [{ name: format, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: version, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string } }, { name: category, in: query, schema: { type: string } }, { name: serverId, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/servers/export:
+    get:
+      summary: "Download the Servers tab (each server's last read, security software and changes) as Excel by default, or format=csv|txt, with the list's filters"
+      description: "Permission: inventory:view. Audited."
+      parameters: [{ name: format, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: state, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
+  /software/categories:
+    get:
+      summary: "Items and servers per software category (security, databases, runtimes… and Other), for every server or one"
+      description: "Permission: inventory:view."
+      parameters: [{ name: serverId, in: query, schema: { type: string } }]
+      responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /software/packages:
     get:
-      summary: "Find a package on every server that has it, with its version"
-      description: "Permission: inventory:view. q needs at least 2 characters."
-      parameters: [{ name: q, in: query, required: true, schema: { type: string } }, { name: version, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
+      summary: "Every item read on every server, or the servers that have one, with its version"
+      description: "Permission: inventory:view. Without q, every item read on every server; serverId keeps one server's."
+      parameters: [{ name: q, in: query, required: true, schema: { type: string } }, { name: version, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string } }, { name: category, in: query, schema: { type: string } }, { name: serverId, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: pageSize, in: query, schema: { type: integer } }]
       responses: { '2XX': { description: OK }, default: { $ref: '#/components/responses/Error' } }
   /vpn/summary:
     get:

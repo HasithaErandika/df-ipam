@@ -2,6 +2,7 @@ package fortigate
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"sync"
 	"time"
@@ -10,7 +11,10 @@ import (
 // VPNSession is one person connected over VPN right now: who, from which
 // public address, to which tunnel address, since when and how much traffic.
 type VPNSession struct {
+	// User is the Username the firewall shows for the session, from
+	// whichever field this FortiOS version uses; Group is its user group.
 	User     string `json:"user"`
+	Group    string `json:"group"`
 	Kind     string `json:"kind"`   // ssl, ipsec
 	Tunnel   string `json:"tunnel"` // the IPsec tunnel's name
 	From     string `json:"from"`   // the public address it came from
@@ -34,11 +38,13 @@ type VPNRead struct {
 func (c *Client) ReadVPN(ctx context.Context) VPNRead {
 	var ssl []sslSession
 	var ipsec []ipsecTunnel
+	var signedIn map[string]Who
 	var r VPNRead
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() { defer wg.Done(); r.SSLErr = c.get(ctx, "/api/v2/monitor/vpn/ssl", &ssl) }()
 	go func() { defer wg.Done(); r.IPsecErr = c.get(ctx, "/api/v2/monitor/vpn/ipsec", &ipsec) }()
+	go func() { defer wg.Done(); signedIn = c.firewallUsers(ctx) }()
 	wg.Wait()
 	now := time.Now()
 	r.Sessions = []VPNSession{}
@@ -52,7 +58,48 @@ func (c *Client) ReadVPN(ctx context.Context) VPNRead {
 			r.Sessions = append(r.Sessions, ipsecToSession(t, u, now))
 		}
 	}
+	for i, s := range r.Sessions {
+		if w, ok := signedIn[s.TunnelIP]; ok && s.TunnelIP != "" {
+			r.Sessions[i].User = firstText(s.User, w.User)
+			r.Sessions[i].Group = firstText(s.Group, w.Group)
+		}
+	}
 	return r
+}
+
+// firewallUsers are the users the firewall has signed in (User & Authentication
+// > Firewall Users), by address: they name a VPN session the VPN list leaves
+// without one. Optional: an older firewall or a narrower token just gives none.
+func (c *Client) firewallUsers(ctx context.Context) map[string]Who {
+	var list []json.RawMessage
+	out := map[string]Who{}
+	if c.get(ctx, "/api/v2/monitor/user/firewall", &list) != nil {
+		return out
+	}
+	for _, raw := range list {
+		var m struct {
+			IP   string `json:"ipaddr"`
+			IPv4 string `json:"ip"`
+		}
+		if json.Unmarshal(raw, &m) != nil {
+			continue
+		}
+		if ip := firstText(m.IP, m.IPv4); ok4(ip) {
+			if w := whoFrom(raw); w.User != "" {
+				out[ip] = w
+			}
+		}
+	}
+	return out
+}
+
+func firstText(values ...string) string {
+	for _, v := range values {
+		if v = strings.TrimSpace(v); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // VPNUsers is ReadVPN for Live: it fails only when neither list could be read.
@@ -88,7 +135,7 @@ func dedupe(list []VPNSession) []VPNSession {
 }
 
 func sslToSession(s sslSession) VPNSession {
-	v := VPNSession{User: strings.TrimSpace(s.User), Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
+	v := VPNSession{User: firstText(s.User, s.Who.User), Group: s.Who.Group, Kind: "ssl", From: s.RemoteHost, Since: s.LastLogin}
 	if s.LoginAt > 0 {
 		t := time.Unix(int64(s.LoginAt), 0)
 		v.ConnectedAt = &t
@@ -108,7 +155,7 @@ func sslToSession(s sslSession) VPNSession {
 const unixAfter = 10 * 365 * 24 * 3600
 
 func ipsecToSession(t ipsecTunnel, user string, now time.Time) VPNSession {
-	v := VPNSession{User: user, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway, BytesIn: uint64(t.InBytes), BytesOut: uint64(t.OutBytes)}
+	v := VPNSession{User: user, Group: t.Who.Group, Kind: "ipsec", Tunnel: t.Name, From: t.Gateway, BytesIn: uint64(t.InBytes), BytesOut: uint64(t.OutBytes)}
 	if ips := t.clients(); len(ips) > 0 {
 		v.TunnelIP = ips[0]
 	}

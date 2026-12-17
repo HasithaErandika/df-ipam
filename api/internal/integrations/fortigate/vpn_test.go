@@ -77,3 +77,35 @@ func TestARPOnEitherVersion(t *testing.T) {
 		}
 	}
 }
+
+// The Username comes from whichever field the firewall uses, and the signed-in
+// users list names a dial-up connection the VPN list leaves without one.
+func TestUsernameFromAnyField(t *testing.T) {
+	for raw, want := range map[string]Who{
+		`{"user_name":"nimal","group":"VPN-Staff"}`:           {User: "nimal", Group: "VPN-Staff"},
+		`{"xauth_user":"","username":"kamal@df.lk"}`:          {User: "kamal@df.lk"},
+		`{"eap_user":"sunil","groups":["Finance","VPN"]}`:     {User: "sunil", Group: "Finance, VPN"},
+		`{"remote_user":"amal","user_group":[{"name":"IT"}]}`: {User: "amal", Group: "IT"},
+		`{"name":"Branch"}`:                                   {},
+	} {
+		if got := whoFrom([]byte(raw)); got != want {
+			t.Errorf("%s: %+v, want %+v", raw, got, want)
+		}
+	}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/monitor/vpn/ipsec":
+			_, _ = w.Write([]byte(`{"results":[{"name":"FCT_0","parent":"FCT","rgwy":"198.51.100.7","proxyid":[{"status":"up","proxy_dst":[{"subnet":"10.10.20.4-10.10.20.4"}]}]}]}`))
+		case "/api/v2/monitor/user/firewall":
+			_, _ = w.Write([]byte(`{"results":[{"type":"fsso","username":"ruwan","usergroup":"VPN-Staff","ipaddr":"10.10.20.4"}]}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	c, _ := NewClient(srv.URL, "t", "", false)
+	r := c.ReadVPN(context.Background())
+	if len(r.Sessions) != 1 || r.Sessions[0].User != "ruwan" || r.Sessions[0].Group != "VPN-Staff" {
+		t.Fatalf("%+v", r.Sessions)
+	}
+}

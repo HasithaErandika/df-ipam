@@ -18,6 +18,7 @@ import (
 type sessionDTO struct {
 	ID         string     `db:"id" json:"id"`
 	User       string     `db:"username" json:"user"`
+	Group      string     `db:"user_group" json:"group"`
 	Kind       string     `db:"kind" json:"kind"`
 	Tunnel     string     `db:"tunnel" json:"tunnel"`
 	From       *string    `db:"remote_ip" json:"from"`
@@ -41,7 +42,7 @@ const sessionFrom = ` FROM vpn_sessions v
 	LEFT JOIN LATERAL (SELECT email, display_name FROM users WHERE lower(email) = ` + userKey + ` ORDER BY is_active DESC, last_login_at DESC NULLS LAST LIMIT 1) u ON true
 	LEFT JOIN segments g ON v.tunnel_ip <<= g.network`
 
-const sessionColumns = `SELECT v.id::text AS id, v.username, v.kind, v.tunnel, host(v.remote_ip) AS remote_ip, host(v.tunnel_ip) AS tunnel_ip,
+const sessionColumns = `SELECT v.id::text AS id, v.username, v.user_group, v.kind, v.tunnel, host(v.remote_ip) AS remote_ip, host(v.tunnel_ip) AS tunnel_ip,
 	v.started_at, v.last_seen_at, v.ended_at, ` + activeSQL + ` AS active,
 	GREATEST(0, extract(epoch FROM CASE WHEN ` + activeSQL + ` THEN now() ELSE COALESCE(v.ended_at, v.last_seen_at) END - v.started_at))::bigint AS seconds,
 	v.bytes_in, v.bytes_out, u.email AS account, g.name AS segment`
@@ -53,7 +54,7 @@ func filter(c *gin.Context) (db.Where, error) {
 	var v validate.V
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		w.Add(`(v.username ILIKE ? ESCAPE '\' OR host(v.remote_ip) ILIKE ? ESCAPE '\' OR host(v.tunnel_ip) ILIKE ? ESCAPE '\'
-			OR v.tunnel ILIKE ? ESCAPE '\')`, db.Contains(q))
+			OR v.tunnel ILIKE ? ESCAPE '\' OR v.user_group ILIKE ? ESCAPE '\')`, db.Contains(q))
 	}
 	if u := strings.TrimSpace(c.Query("user")); u != "" {
 		w.Add("lower(v.username) = lower(?)", u)
@@ -115,7 +116,7 @@ func (h *Handler) export(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := tabular.NewWriter(format, "VPN sessions", []string{"user", "vpn", "tunnel", "from", "tunnelAddress",
+	out, err := tabular.NewWriter(format, "VPN sessions", []string{"username", "group", "vpn", "tunnel", "from", "tunnelAddress",
 		"connected", "disconnected", "minutes", "bytesIn", "bytesOut"})
 	if err != nil {
 		httpx.Fail(c, err)
@@ -126,7 +127,7 @@ func (h *Handler) export(c *gin.Context) {
 		if !s.Active {
 			ended = s.LastSeenAt.Format(time.RFC3339)
 		}
-		_ = out.Write([]string{s.User, s.Kind, s.Tunnel, deref(s.From), deref(s.TunnelIP), s.StartedAt.Format(time.RFC3339), ended,
+		_ = out.Write([]string{s.User, s.Group, s.Kind, s.Tunnel, deref(s.From), deref(s.TunnelIP), s.StartedAt.Format(time.RFC3339), ended,
 			strconv.FormatInt(s.Seconds/60, 10), strconv.FormatInt(s.BytesIn, 10), strconv.FormatInt(s.BytesOut, 10)})
 	}
 	data, err := out.Bytes()
