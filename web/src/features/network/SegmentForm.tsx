@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Badge, Button, Field, FormError, FormSection, Input, Modal, Select, Switch, Textarea, useConfirmSave } from '../../components/ui'
+import { Badge, Button, Field, FormError, FormIssues, FormSection, Input, Modal, Select, Switch, Textarea, useConfirmSave } from '../../components/ui'
 import { post, put } from '../../lib/api'
 import { applyServerErrors } from '../../lib/forms'
 import { formatCount } from '../../lib/format'
@@ -29,17 +29,19 @@ const schema = z.object({
   checkPorts: z.boolean(),
 }).superRefine((v, ctx) => {
   const ok = !cidrIssue(v.network)
-  for (const k of ['gateway', 'dhcpStart', 'dhcpEnd'] as const) {
+  const dhcp = v.kind === 'dhcp' // other types send no pool, so a leftover one doesn't matter
+  for (const k of dhcp ? ['gateway', 'dhcpStart', 'dhcpEnd'] as const : ['gateway'] as const) {
     if (ok && v[k] && !inNetwork(v[k], v.network)) ctx.addIssue({ code: 'custom', path: [k], message: `Must be inside ${v.network}.` })
   }
   if (v.kind === 'dhcp' && Boolean(v.dhcpStart) !== Boolean(v.dhcpEnd)) ctx.addIssue({ code: 'custom', path: ['dhcpEnd'], message: 'Enter both the first and last pool address.' })
-  if (v.dhcpStart && v.dhcpEnd && ipToInt(v.dhcpEnd) < ipToInt(v.dhcpStart)) ctx.addIssue({ code: 'custom', path: ['dhcpEnd'], message: 'The last pool address must not be before the first.' })
+  if (dhcp && v.dhcpStart && v.dhcpEnd && ipToInt(v.dhcpEnd) < ipToInt(v.dhcpStart)) ctx.addIssue({ code: 'custom', path: ['dhcpEnd'], message: 'The last pool address must not be before the first.' })
   if (!ok) return
-  if (v.network.endsWith('/32') && (v.gateway || v.dhcpStart)) ctx.addIssue({ code: 'custom', path: ['network'], message: 'A single-address segment (/32) has no gateway or DHCP pool.' })
+  if (v.network.endsWith('/32') && (v.gateway || (dhcp && v.dhcpStart))) ctx.addIssue({ code: 'custom', path: ['network'], message: 'A single-address segment (/32) has no gateway or DHCP pool.' })
   const host = (k: 'gateway' | 'dhcpStart' | 'dhcpEnd', message: string) => {
     if (v[k] && inNetwork(v[k], v.network) && !isHostAddress(v[k], v.network)) ctx.addIssue({ code: 'custom', path: [k], message })
   }
   host('gateway', 'Use a host address, not the network or broadcast address.')
+  if (!dhcp) return
   host('dhcpStart', "The pool can't start at the network address.")
   host('dhcpEnd', "The pool can't include the broadcast address.")
 })
@@ -71,6 +73,8 @@ export function SegmentForm({ open, segment, onClose }: { open: boolean; segment
   const refresh = useInvalidate(...inventoryKeys)
   const confirmSave = useConfirmSave()
   const [error, setFormError] = useState<unknown>(null)
+  const top = useRef<HTMLDivElement>(null)
+  const showProblems = () => setTimeout(() => top.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0)
   const { register, handleSubmit, reset, watch, setValue, setError, formState: { errors, isDirty } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial(segment) })
   useEffect(() => { if (open) { reset(initial(segment)); setFormError(null) } }, [open, segment, reset])
   const kind = watch('kind')
@@ -96,18 +100,20 @@ export function SegmentForm({ open, segment, onClose }: { open: boolean; segment
       const body = { ...v, floor: toInt(v.floor), vlan: toInt(v.vlan), dhcpStart: kind === 'dhcp' ? v.dhcpStart : '', dhcpEnd: kind === 'dhcp' ? v.dhcpEnd : '', defaultEnvironmentId: kind === 'dhcp' ? '' : v.defaultEnvironmentId }
       return segment ? put(`/segments/${segment.id}`, body) : post('/segments', body)
     },
+    onMutate: () => setFormError(null),
     meta: { inlineError: true, success: (v: Values) => (segment ? `Saved ${v.name}.` : `${v.name} added. It is scanned on the next run.`) },
     onSuccess: () => { void refresh(); onClose() },
-    onError: (e) => { if (!applyServerErrors(e, setError, fields)) setFormError(e) },
+    onError: (e) => { if (!applyServerErrors(e, setError, fields)) setFormError(e); showProblems() },
   })
   const envName = (id: unknown) => environments.data?.find((e) => e.id === id)?.name ?? 'none'
   const submit = handleSubmit((v) => (segment
     ? void confirmSave(segment.name, () => save.mutate(v), undefined, listChanges(initial(segment), v, labels, { defaultEnvironmentId: envName }))
-    : save.mutate(v)))
+    : save.mutate(v)), showProblems)
   return (
     <Modal open={open} onClose={onClose} title={segment ? `Edit ${segment.name}` : 'Add a segment'} size="lg"
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" busy={save.isPending} disabled={Boolean(segment) && !isDirty} title={segment && !isDirty ? 'Nothing has changed yet' : undefined} onClick={() => void submit()}>{segment ? 'Save changes' : 'Add segment'}</Button></>}>
       <form onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate className="space-y-5">
+        <div ref={top} className="space-y-2 empty:hidden"><FormIssues errors={errors} labels={labels} /><FormError error={error} /></div>
         <FormSection title="Segment">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name" htmlFor="sg-name" error={errors.name?.message}><Input id="sg-name" placeholder="Floor 4" {...register('name')} /></Field>
@@ -176,7 +182,6 @@ export function SegmentForm({ open, segment, onClose }: { open: boolean; segment
           </FormSection>
         )}
         <Field label="Description" htmlFor="sg-desc" error={errors.description?.message}><Textarea id="sg-desc" {...register('description')} /></Field>
-        <FormError error={error} />
       </form>
     </Modal>
   )

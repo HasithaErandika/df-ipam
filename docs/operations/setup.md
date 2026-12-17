@@ -116,7 +116,9 @@ Install Docker Engine with the Compose plugin from Docker's apt repository, then
 | Out | Mail server | 587/tcp |
 | Out | The FortiGate's management address, if used | 443/tcp or its admin port |
 | Out | `login.microsoftonline.com` and `graph.microsoft.com`, for sign-in and the optional Intune read | 443/tcp |
-| Out | Floors and server segments | ICMP; UDP 53, 137, 1900, 5353; TCP 80 for UPnP descriptions; the check ports of monitored servers; the common ports, where port checks are on |
+| Out | Floors and server segments | ICMP echo; UDP 137 (NetBIOS names), 5353 (mDNS), 1900 (SSDP); TCP 445 (SMB: Windows name and version, and presence), 3389 and 22 (presence when ping is blocked), 80 (UPnP descriptions); the check ports of monitored servers; the common ports, where port checks are on |
+| Out | The DNS server | UDP and TCP 53 (reverse lookups) |
+| Out | Switches, if read | UDP 161 (SNMP) |
 | In | Office and VPN ranges | 443/tcp, and 80/tcp for the redirect |
 
 Browsers also need `login.microsoftonline.com` on 443, because people sign in to Microsoft in the browser.

@@ -8,6 +8,10 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 **Server networks are swept once a day by default** (was every 10 minutes; migration 000037 changes the setting only where it was still 10). "Seen recently" now follows the user-network interval alone (twice it, at least 10 minutes), so the daily server sweep doesn't stretch it to two days. Monitored servers are still checked every 5 minutes.
 
+**The segment form says what stops it saving.** A list of each problem by field sits at the top of the form and scrolls into view, so an error on a field out of sight is never silent, and a DHCP pool left over after changing the type no longer blocks the save.
+
+**Setup's firewall table** lists every port the scanner uses: TCP 445, 3389 and 22 and SNMP were missing.
+
 ## 2026-12-02
 
 **Microsoft Intune and Entra ID do more** ([discovery.md](product/discovery.md#microsoft-intune-optional-read-only)). Three new switches in System › Microsoft Intune, each off by default and each change audited as the system:
