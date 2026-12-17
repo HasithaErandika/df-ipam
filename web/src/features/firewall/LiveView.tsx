@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Card, DataTable, EmptyState, ErrorState, Notice, SkeletonRows, Switch } from '../../components/ui'
 import { ApiError, get } from '../../lib/api'
 import { formatAgo, formatCount } from '../../lib/format'
-import type { FirewallLive } from '../../lib/types'
 import { ifaceColumns, tunnelColumns, tunnelState, vpnColumns } from './liveColumns'
+import { firewallLive } from './liveData'
 import { useLiveHistory } from './liveHistory'
 import { LoadTile, UpTile, WanCard } from './LiveParts'
 
@@ -18,7 +18,7 @@ export const notConnected = (e: unknown) => e instanceof ApiError && e.code === 
  * monitor. Without a connected firewall it stops asking instead of every 10 seconds.
  */
 export const useFirewallLive = (enabled = true) => useQuery({
-  queryKey: ['/network-links', 'firewall', 'live'], queryFn: () => get<FirewallLive>('/firewall/live'),
+  queryKey: ['/network-links', 'firewall', 'live'], queryFn: () => get<unknown>('/firewall/live').then(firewallLive),
   refetchInterval: (q) => (notConnected(q.state.error) ? false : 10_000), enabled, retry: false,
 })
 

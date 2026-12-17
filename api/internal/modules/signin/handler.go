@@ -78,9 +78,11 @@ func (h *Handler) Register(r gin.IRouter) {
 // already holds a session.
 func (h *Handler) status(c *gin.Context) {
 	session := false
-	if token := h.cookieToken(c); token != "" {
-		_, err := h.sessions.Resolve(c, token)
-		session = err == nil
+	if h.sessions != nil {
+		if token := h.cookieToken(c); token != "" {
+			_, err := h.sessions.Resolve(c, token)
+			session = err == nil
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"microsoft": h.ms != nil, "session": session})
 }

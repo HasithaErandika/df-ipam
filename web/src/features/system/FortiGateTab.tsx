@@ -6,6 +6,7 @@ import { del, get, post, put } from '../../lib/api'
 import { formatAgo } from '../../lib/format'
 import { useInvalidate } from '../../lib/queries'
 import { listChanges } from '../../lib/changes'
+import { fortiGateTestMessage } from './fortigateTestResult'
 
 interface FortiGate {
   config: { active: boolean; enabled: boolean; url: string; vdom: string; verifyTls: boolean; intervalMinutes: number; hasToken: boolean }
@@ -30,7 +31,7 @@ export function FortiGateTab() {
     mutationFn: () => put('/integrations/fortigate', { ...form, intervalMinutes: Number(form.intervalMinutes) }),
     meta: { inlineError: true, success: 'FortiGate settings saved.' }, onSuccess: () => { void refresh(); setForm((f) => ({ ...f, token: '' })) },
   })
-  const test = useMutation({ mutationFn: () => post<{ ok: boolean; firewall?: string; error?: string }>('/integrations/fortigate/test'), meta: { inlineError: true } })
+  const test = useMutation({ mutationFn: () => post<unknown>('/integrations/fortigate/test'), meta: { inlineError: true } })
   const removeToken = useMutation({
     mutationFn: () => del('/integrations/fortigate/token'),
     meta: { success: 'FortiGate API token deleted.' }, onSuccess: () => { void refresh(); test.reset() },
@@ -47,6 +48,7 @@ export function FortiGateTab() {
     ...listChanges(saved, form, { active: 'Connection', enabled: 'Read on a schedule', url: 'Address', vdom: 'VDOM', intervalMinutes: 'Read every (minutes)', verifyTls: 'Verify certificate' }),
     ...(form.token ? [config.hasToken ? 'API token: replaced' : 'API token: added'] : []),
   ]
+  const testMessage = fortiGateTestMessage(test.data)
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   return (
@@ -83,9 +85,9 @@ export function FortiGateTab() {
             <Button disabled={!config.hasToken || !config.active} busy={test.isPending} onClick={() => test.mutate()}><PlugZap size={14} aria-hidden />Test connection</Button>
             <Button disabled={!config.hasToken || !config.active || status.running} busy={sync.isPending || status.running} onClick={() => sync.mutate()}>{!status.running && <RefreshCw size={14} aria-hidden />}Read now</Button>
           </div>
-          {test.data && (test.data.ok
-            ? <Notice tone="ok"><CheckCircle2 size={14} className="mr-1 inline" aria-hidden />Connected to {test.data.firewall || 'the FortiGate'}.</Notice>
-            : <Notice tone="danger"><XCircle size={14} className="mr-1 inline" aria-hidden />{test.data.error}</Notice>)}
+          {testMessage && (testMessage.tone === 'ok'
+            ? <Notice tone="ok"><CheckCircle2 size={14} className="mr-1 inline" aria-hidden />{testMessage.text}</Notice>
+            : <Notice tone="danger"><XCircle size={14} className="mr-1 inline" aria-hidden />{testMessage.text}</Notice>)}
           {test.error && <FormError error={test.error} />}
         </div>
       </Card>

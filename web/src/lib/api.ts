@@ -18,7 +18,11 @@ const byStatus: Record<number, string> = {
   403: "You don't have permission to do this.",
   404: 'This record no longer exists. It may have been removed.',
   409: 'This record changed while you were working. Reload and try again.',
+  413: 'That upload is too large. Choose a smaller file and try again.',
+  422: 'Some fields need attention before this can be saved.',
   429: 'Too many requests. Wait a moment and try again.',
+  502: "The FortiGate couldn't be reached. Check its address, token and certificate settings.",
+  504: 'The server took too long to answer. Try again in a moment.',
   503: 'The server is busy. Try again shortly.',
 }
 

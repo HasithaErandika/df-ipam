@@ -4,6 +4,10 @@ What changed, day by day, on branch `lite`. Newest first. The specification is i
 
 ## 2026-12-17
 
+**FortiGate Live and Monitor are more resilient.** Live firewall responses are normalized at the browser boundary so malformed timestamps, arrays, counters, VPN rows or link matches show safe defaults instead of taking down both screens. The FortiGate test result is also rendered safely when an older proxy or API returns an unexpected error shape. Added regression coverage for both paths.
+
+**Clearer errors and stronger browser protections.** Error panels now have useful titles, accessible announcements and more specific guidance for expired sessions, permissions, missing records, oversized uploads, FortiGate gateway failures and timeouts. The API, Nginx and Apache paths now send clickjacking and browser-capability protections (`X-Frame-Options` and `Permissions-Policy`). Invalid FortiGate status JSON is rejected clearly, and a partial auth configuration no longer panics while checking session status.
+
 **Editing a segment saves again.** Saving a segment without a DHCP pool or gateway (for example, changing a DHCP network to Server) failed with "The values do not fit the selected segment or allowed format": the register check cast an empty pool or gateway to an address. Blank values are now skipped.
 
 **Server networks are swept once a day by default** (was every 10 minutes; migration 000037 changes the setting only where it was still 10). "Seen recently" now follows the user-network interval alone (twice it, at least 10 minutes), so the daily server sweep doesn't stretch it to two days. Monitored servers are still checked every 5 minutes.

@@ -49,10 +49,12 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const api = error instanceof ApiError ? error : undefined
+  const title = api?.status === 401 ? 'Your session has ended' : api?.status === 403 ? 'You don’t have permission' : api?.status === 404 ? 'This is no longer available' : 'Couldn’t load this section'
   return (
-    <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
+    <div role="alert" aria-live="assertive" className="flex flex-col items-center px-6 py-14 text-center">
       <AlertTriangle size={26} className="mb-2.5 text-danger" aria-hidden />
-      <p className="font-medium text-ink">{errorMessage(error)}</p>
+      <p className="font-medium text-ink">{title}</p>
+      <p className="mt-1 max-w-lg text-[13px] text-ink-2">{errorMessage(error)}</p>
       {api?.correlationId && <p className="mt-1 text-[13px] text-ink-3">Reference: <Mono>{api.correlationId}</Mono></p>}
       {onRetry && <Button className="mt-4" onClick={onRetry}>Try again</Button>}
     </div>

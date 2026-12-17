@@ -24,7 +24,8 @@ describe('errorMessage', () => {
   it('uses the server message', () => expect(errorMessage(new ApiError(422, 'VALIDATION_FAILED', 'Enter a name.'))).toBe('Enter a name.'))
   it('explains a lost connection', () => expect(errorMessage(new ApiError(0, 'API_UNAVAILABLE', 'x'))).toContain("Can't reach the server"))
   it('explains an ended session', () => expect(errorMessage(new ApiError(401, 'UNAUTHENTICATED', 'x'))).toContain('Sign in again'))
-  it('hides technical messages', () => expect(errorMessage(new TypeError('x is undefined'))).toBe('Something went wrong. Try again.'))
+	it('hides technical messages', () => expect(errorMessage(new TypeError('x is undefined'))).toBe('Something went wrong. Try again.'))
+	it('explains firewall gateway failures', () => expect(errorMessage(new ApiError(502, 'FIREWALL_UNREACHABLE', ''))).toContain("FortiGate couldn't be reached"))
 })
 
 describe('isStaleBuild', () => {

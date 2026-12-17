@@ -114,7 +114,9 @@ func (c *Client) Status(ctx context.Context) (string, error) {
 			Hostname string `json:"hostname"`
 		} `json:"results"`
 	}
-	_ = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&body)
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&body); err != nil {
+		return "", errors.New("the FortiGate returned an invalid status response")
+	}
 	name := body.Results.Hostname
 	if name == "" {
 		name = body.Serial

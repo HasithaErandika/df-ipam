@@ -146,7 +146,8 @@ func TestSecurityHeaders(t *testing.T) {
 	r, _ := engine(nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/health", nil))
-	if w.Code != http.StatusOK || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+	if w.Code != http.StatusOK || w.Header().Get("X-Content-Type-Options") != "nosniff" ||
+		w.Header().Get("X-Frame-Options") != "DENY" || w.Header().Get("Permissions-Policy") == "" {
 		t.Fatalf("got %d %v", w.Code, w.Header())
 	}
 }
