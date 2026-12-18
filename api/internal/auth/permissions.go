@@ -23,6 +23,9 @@ const (
 	SoftwareRead = "software:read"
 	// VPNView sees who connects over VPN, from where and when: personal data.
 	VPNView = "vpn:view"
+	// VPNRead reads the firewall's VPN lists at once (Read now), outside the
+	// two-minute schedule: seeing the history alone never contacts the firewall.
+	VPNRead = "vpn:read"
 
 	LinksView             = "links:view"
 	LinksCreate           = "links:create"
@@ -37,7 +40,7 @@ const (
 // AllPermissions lists every permission, in a stable order.
 var AllPermissions = []string{
 	InventoryView, InventoryEdit, NetworkManage, DiscoveryScan, IPRequest, IPReserve, RequestsApprove,
-	AlertsManage, ReportsExport, AuditView, UsersManage, SystemManage, SoftwareView, SoftwareRead, VPNView,
+	AlertsManage, ReportsExport, AuditView, UsersManage, SystemManage, SoftwareView, SoftwareRead, VPNView, VPNRead,
 	LinksView, LinksCreate, LinksEdit, LinksArchive, LinksCommercialView, LinksCommercialManage, LinksProviders, LinksImportExport,
 }
 

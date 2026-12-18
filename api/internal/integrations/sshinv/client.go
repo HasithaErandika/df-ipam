@@ -29,6 +29,9 @@ const maxOutput = 8 << 20
 var (
 	ErrAuth        = errors.New("the server refused the username or password")
 	ErrUnreachable = errors.New("can't reach the server on that port")
+	// ErrNoList means the server signed in and ran the read, but its output
+	// held no software list.
+	ErrNoList = errors.New("the server answered, but gave no software list")
 )
 
 // HostKeyChanged says the server's key isn't the one trusted before: another

@@ -61,7 +61,7 @@ func readWinRM(ctx context.Context, ip netip.Addr, in Login) (Inventory, error) 
 		return Inventory{}, winrmError(err)
 	}
 	if !strings.Contains(out, mark) {
-		return Inventory{}, errors.New("the server answered, but PowerShell gave no software list")
+		return Inventory{}, ErrNoList
 	}
 	inv := parse(out)
 	inv.HostKey = offered

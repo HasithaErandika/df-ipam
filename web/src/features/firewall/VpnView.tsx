@@ -5,6 +5,7 @@ import { download, get, post } from '../../lib/api'
 import { useDialogParam } from '../../lib/dialogParam'
 import { formatAgo, formatCount } from '../../lib/format'
 import { useFilters, usePagedList } from '../../lib/listing'
+import { useCan } from '../../lib/session'
 import type { VPNSession, VPNSummary } from '../../lib/types'
 import { sessionColumns } from './vpnColumns'
 import { VpnPerson } from './VpnPerson'
@@ -35,6 +36,7 @@ export function VpnView() {
   const list = usePagedList<VPNSession>('/vpn/sessions', filters, { refetchInterval: 60_000 })
   const s = summary.data
   const qc = useQueryClient()
+  const canRead = useCan('vpn:read')
   const readNow = useMutation({
     mutationFn: () => post('/vpn/read'), meta: { success: 'Read the VPN sessions from the FortiGate.' },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['/vpn/sessions'] }); void qc.invalidateQueries({ queryKey: ['/vpn/summary'] }) },
@@ -43,7 +45,7 @@ export function VpnView() {
   return (
     <div className="space-y-4">
       {s && !s.reader.lastRun && !s.oldest && <Notice tone="neutral">The history starts once the FortiGate is connected and its scheduled read is on (System › FortiGate). Sessions are then read every {s.everyMinutes} minutes.</Notice>}
-      {s?.reader.error && <Notice tone="danger">The last VPN read failed: {s.reader.error}. Sessions stay as they were until a read works again. <button type="button" className="cursor-pointer font-medium underline" onClick={() => readNow.mutate()}>Retry now</button></Notice>}
+      {s?.reader.error && <Notice tone="danger">The last VPN read failed: {s.reader.error}. Sessions stay as they were until a read works again.{canRead && <> <button type="button" className="cursor-pointer font-medium underline" onClick={() => readNow.mutate()}>Retry now</button></>}</Notice>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Tile label="Connected now" value={s ? formatCount(s.active) : '—'} hint={s ? `${s.activeSsl} SSL · ${s.activeIpsec} IPsec` : 'Loading…'} />
         <Tile label="People today" value={s ? formatCount(s.peopleToday) : '—'} hint={s ? `${formatCount(s.sessionsToday)} sessions since midnight` : ''} />
@@ -53,7 +55,7 @@ export function VpnView() {
       </div>
       <Card title="Sessions" subtitle="Usernames and groups as the FortiGate gives them. Connected first, then the newest. Select a user for their history."
         action={<div className="flex gap-2">
-          <Button busy={readNow.isPending} onClick={() => readNow.mutate()}><RefreshCw size={14} aria-hidden />Read now</Button>
+          {canRead && <Button busy={readNow.isPending} onClick={() => readNow.mutate()}><RefreshCw size={14} aria-hidden />Read now</Button>}
           <Button onClick={() => void download(`/vpn/sessions/export?format=xlsx${qs ? `&${qs}` : ''}`, 'vpn-sessions.xlsx')}><Download size={14} aria-hidden />Export</Button>
         </div>}>
         <FilterBar active={f.active} onClear={f.clear}>

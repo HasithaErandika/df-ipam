@@ -31,7 +31,7 @@ func (h *Handler) Register(g *auth.Guard) {
 	g.Handle(http.MethodGet, "/vpn/sessions", h.sessions, auth.VPNView)
 	g.Handle(http.MethodGet, "/vpn/sessions/export", h.export, auth.VPNView)
 	g.Handle(http.MethodGet, "/vpn/person", h.person, auth.VPNView)
-	g.Handle(http.MethodPost, "/vpn/read", h.readNow, auth.VPNView)
+	g.Handle(http.MethodPost, "/vpn/read", h.readNow, auth.VPNRead)
 }
 
 // activeSQL is a session the latest reads still list. Reads run every two
@@ -68,8 +68,11 @@ const summarySQL = `SELECT
 		count(*) FILTER (WHERE v.started_at > now() - interval '7 days') AS sessions_7d,
 		COALESCE(round(avg(extract(epoch FROM COALESCE(v.ended_at, v.last_seen_at) - v.started_at) / 60)
 			FILTER (WHERE v.started_at > now() - interval '7 days' AND v.ended_at IS NOT NULL)::numeric, 1), 0)::float8 AS avg_minutes_7d,
-		to_char(min(v.started_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS oldest
-		FROM vpn_sessions v`
+		to_char((SELECT min(started_at) FROM vpn_sessions) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS oldest
+		FROM vpn_sessions v
+		-- Every count needs an open session or one from the last 7 days (today
+		-- is inside them), so the 400 days of history kept aren't scanned.
+		WHERE v.started_at > now() - interval '7 days' OR v.ended_at IS NULL`
 
 // summary counts who is connected now, today (Sri Lanka time) and this week.
 func (h *Handler) summary(c *gin.Context) {

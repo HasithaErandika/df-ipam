@@ -20,6 +20,7 @@ export const permissionGroups: { group: string; items: PermissionInfo[] }[] = [
       { key: 'software:view', label: 'See installed software', detail: 'The Software page, each server\'s software and the software reports.' },
       { key: 'software:read', label: 'Read software from servers', detail: 'Sign in to servers over SSH or WinRM, with an account typed each time, to read their software.' },
       { key: 'vpn:view', label: 'See VPN users and history', detail: 'Who is connected over VPN, from where and when, in Live, Firewall › VPN and the VPN reports.' },
+      { key: 'vpn:read', label: 'Read VPN sessions now', detail: 'Read now on Firewall › VPN: ask the FortiGate for its VPN lists at once, outside the two-minute schedule.' },
     ],
   },
   {

@@ -29,6 +29,12 @@ const arpSQL = `INSERT INTO sightings (segment_id, ip, mac, source, is_static, i
 	ORDER BY x.ip::inet, x.mac
 	ON CONFLICT (ip, mac) DO UPDATE SET segment_id = EXCLUDED.segment_id, last_seen = now()`
 
+// lockSQL locks, before any change, every sighting this save may touch: those
+// with a MAC the switches report, and those a switch read this time placed.
+// The scanner and the FortiGate lock sightings in (ip, mac) order too, so a
+// save running beside them waits instead of deadlocking.
+const lockSQL = `SELECT 1 FROM sightings WHERE mac = ANY($1::macaddr[]) OR switch_id = ANY($2::uuid[]) ORDER BY ip, mac FOR UPDATE`
+
 // placeSQL records the switch port of every sighting with that MAC.
 const placeSQL = `UPDATE sightings o SET switch_id = x.sw::uuid, switch_port = x.port, switch_vlan = NULLIF(x.vlan, 0), switch_seen_at = now()
 	FROM unnest($1::text[], $2::text[], $3::text[], $4::integer[]) AS x(mac, sw, port, vlan) WHERE o.mac = x.mac::macaddr`
@@ -45,18 +51,22 @@ func save(ctx context.Context, conn db.Conn, results []result) error {
 			read = append(read, r.id)
 		}
 	}
+	arp := arpRows(tables)
+	var macs, ids, ports []string
+	var vlans []int
+	for mac, l := range Locate(tables) {
+		macs, ids, ports, vlans = append(macs, mac), append(ids, l.SwitchID), append(ports, l.Port), append(vlans, l.VLAN)
+	}
 	return db.InTx(ctx, conn, func(tx pgx.Tx) error {
 		var start time.Time
 		if err := tx.QueryRow(ctx, `SELECT now()`).Scan(&start); err != nil {
 			return err
 		}
-		if err := saveARP(ctx, tx, tables); err != nil {
+		if _, err := tx.Exec(ctx, lockSQL, append(append([]string{}, arp.macs...), macs...), read); err != nil {
 			return err
 		}
-		var macs, ids, ports []string
-		var vlans []int
-		for mac, l := range Locate(tables) {
-			macs, ids, ports, vlans = append(macs, mac), append(ids, l.SwitchID), append(ports, l.Port), append(vlans, l.VLAN)
+		if err := saveARP(ctx, tx, arp); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, placeSQL, macs, ids, ports, vlans); err != nil {
 			return err
@@ -69,23 +79,32 @@ func save(ctx context.Context, conn db.Conn, results []result) error {
 	})
 }
 
-func saveARP(ctx context.Context, tx pgx.Tx, tables map[string]Table) error {
+// arpEntries are the switches' ARP entries, each (ip, mac) once.
+type arpEntries struct {
+	ips, macs []string
+	private   []bool
+}
+
+func arpRows(tables map[string]Table) arpEntries {
 	seen := map[string]bool{}
-	var ips, macs []string
-	var private []bool
+	var e arpEntries
 	for _, t := range tables {
 		for _, a := range t.ARP {
 			if k := a.IP + "|" + a.MAC; !seen[k] {
 				seen[k] = true
 				hw, _ := net.ParseMAC(a.MAC)
-				ips, macs, private = append(ips, a.IP), append(macs, a.MAC), append(private, len(hw) > 0 && hw[0]&0x02 != 0)
+				e.ips, e.macs, e.private = append(e.ips, a.IP), append(e.macs, a.MAC), append(e.private, len(hw) > 0 && hw[0]&0x02 != 0)
 			}
 		}
 	}
-	if len(ips) == 0 {
+	return e
+}
+
+func saveARP(ctx context.Context, tx pgx.Tx, e arpEntries) error {
+	if len(e.ips) == 0 {
 		return nil
 	}
-	_, err := tx.Exec(ctx, arpSQL, ips, macs, private)
+	_, err := tx.Exec(ctx, arpSQL, e.ips, e.macs, e.private)
 	return err
 }
 

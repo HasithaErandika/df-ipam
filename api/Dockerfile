@@ -3,7 +3,7 @@
 # One image holds the server and the admin commands. Compose picks which to run.
 # Base images are pinned by digest, so a build can be repeated exactly;
 # Dependabot proposes new digests weekly.
-FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS build
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download

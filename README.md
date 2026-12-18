@@ -11,7 +11,7 @@ Dialog Finance's network and IP address management platform, version 1.0.0: netw
 ## Requirements
 
 - Docker with the Compose plugin
-- Go 1.26.11+, and Node 24+ with pnpm, for tests and commands outside Docker
+- Go 1.26.12+, and Node 24+ with pnpm, for tests and commands outside Docker
 - An Entra ID app registration for sign-in
 
 ## Getting started

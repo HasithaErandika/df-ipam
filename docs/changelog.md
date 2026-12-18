@@ -2,6 +2,18 @@
 
 What changed, day by day, on branch `lite`. Newest first. The specification is in [product/](product/overview.md); what is and isn't built is in [status.md](status.md).
 
+## 2026-12-18
+
+**Go 1.26.12.** `go.mod` and `api/Dockerfile` (new pinned digest) move to Go 1.26.12, which fixes five standard-library issues `govulncheck` found reachable from our code: GO-2026-7052, GO-2026-7051 and GO-2026-7049 in `net/http` (the FortiGate and WinRM clients), and GO-2026-7039 and GO-2026-7037 in `mime/multipart` (network link attachment uploads). `govulncheck` reports nothing again.
+
+**Lighter dashboard and VPN summary.** The dashboard counted devices in four passes and IP addresses in four; it now makes one pass over each, and "new in the last hour" uses the `last_seen` index instead of reading every sighting. The VPN summary read all 400 days of session history on every refresh; it now reads only open sessions and the last 7 days, with the oldest session found through its index. Results are unchanged.
+
+**Read now has its own permission.** Read now on Firewall › VPN contacts the FortiGate, so it needs the new **Read VPN sessions now** (`vpn:read`) instead of `vpn:view`, which now only shows the history. Migration 000045 gives it to roles that see the VPN and also hold `network:manage` or `inventory:edit` (such as network engineer); view-only roles such as security auditor keep the history, read every two minutes, without the button.
+
+**Software read errors stay short.** A software read that failed for an unexpected reason showed the SSH or WinRM library's own error, which can carry the server's response. It now says the read failed, and the full reason goes to the API log. A server that signs in but gives no list, and a server that times out, get their own messages.
+
+**Switch reads can't deadlock with scans.** Saving switch reads now locks the sightings it will change first, in the same (address, MAC) order the scanner and FortiGate use, so a switch read that overlaps a scan waits instead of failing.
+
 ## 2026-12-17
 
 **Counts stay right.** The bell's unread count, the open alerts, and the devices and IP requests waiting were checked once a minute and not after changes, so they lagged after approving, deciding or acknowledging. They now refresh after every change anywhere in the app, every 30 seconds, and when you come back to the tab. The Alerts page's Active tab counts what still needs acknowledging, like the menu badge and the bell, and says how many are acknowledged but still open. Opening a notification marks it read without a toast.

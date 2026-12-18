@@ -1,9 +1,11 @@
 package software
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"unicode/utf8"
 
@@ -55,7 +57,11 @@ var (
 	errBusy    = httpx.NewError(http.StatusTooManyRequests, "SOFTWARE_READ_BUSY", "Several software reads are running. Try again in a minute.")
 	errAuth    = httpx.NewError(http.StatusUnprocessableEntity, "SSH_AUTH_FAILED", "The server refused that username or password.")
 	errReach   = httpx.NewError(http.StatusBadGateway, "SSH_UNREACHABLE", "The server didn't answer on that port. Check the method and port (SSH 22, WinRM 5985 or 5986), and that its firewall lets DF-Atlas connect.")
-	errUnknown = httpx.NewError(http.StatusBadGateway, "SSH_FAILED", "The software couldn't be read.")
+	errNoList  = httpx.NewError(http.StatusBadGateway, "SSH_NO_LIST", "The server signed in, but gave no software list. Check the account can run PowerShell (Windows) or the package manager (Linux).")
+	errTimeout = httpx.NewError(http.StatusGatewayTimeout, "SSH_TIMEOUT", "The server took too long to answer. Try again, or check it isn't overloaded.")
+	// errUnknown never carries the library's error: it can hold the server's
+	// own response text. The full error is logged with the correlation ID.
+	errUnknown = httpx.NewError(http.StatusBadGateway, "SSH_FAILED", "The software couldn't be read. The reason is in DF-Atlas's API log.")
 )
 
 var sources = map[string]bool{"dpkg": true, "rpm": true, "apk": true, "windows": true}
@@ -119,8 +125,13 @@ func (h *Handler) failed(c *gin.Context, id string, in input, err error) {
 		out = errAuth
 	case errors.Is(err, sshinv.ErrUnreachable):
 		out = errReach
+	case errors.Is(err, sshinv.ErrNoList):
+		out = errNoList
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, os.ErrDeadlineExceeded):
+		out = errTimeout
 	default:
-		out = httpx.NewError(errUnknown.Status, errUnknown.Code, strings.TrimSuffix(errUnknown.Message, ".")+": "+err.Error()+".")
+		slog.WarnContext(c, "software read failed", "error", err, "method", in.Method, "port", in.Port,
+			"correlationId", httpx.MetaFrom(c.Request.Context()).CorrelationID)
 	}
 	if aerr := db.InTx(c, h.conn, func(tx pgx.Tx) error {
 		return audit.Write(c, tx, audit.Entry{ActorID: auth.Current(c).UserID, Action: "software_read_failed", ObjectType: "ip_address", ObjectID: id,

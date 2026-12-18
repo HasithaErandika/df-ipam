@@ -124,17 +124,21 @@ func (h *Handler) dashboard(c *gin.Context) {
 		Rejected        int64 `json:"rejectedDevices"`
 		NewLastHour     int64 `json:"newLastHour"`
 	}
-	if err := h.conn.QueryRow(c, `SELECT (SELECT count(*) FROM devices WHERE status = 'pending'),
-		(SELECT count(*) FROM ip_requests WHERE status = 'pending'),
+	// One pass over devices and one over ip_addresses. A sighting first seen in
+	// the last hour was also last seen in it, so that count uses the last_seen index.
+	if err := h.conn.QueryRow(c, `WITH d AS (SELECT count(*) FILTER (WHERE status = 'pending') AS pending,
+			count(*) FILTER (WHERE status <> 'approved') AS unknown, count(*) FILTER (WHERE status = 'approved') AS approved,
+			count(*) FILTER (WHERE status = 'rejected') AS rejected FROM devices),
+		i AS (SELECT count(*) AS total, count(*) FILTER (WHERE status = 'assigned') AS assigned,
+			count(*) FILTER (WHERE status = 'reserved') AS reserved, count(*) FILTER (WHERE status = 'blocked') AS blocked FROM ip_addresses)
+		SELECT d.pending, (SELECT count(*) FROM ip_requests WHERE status = 'pending'),
 		(SELECT count(*) FROM reservations WHERE status = 'active' AND expires_at > now() AND expires_at <= now() + interval '7 days'),
-		(SELECT count(*) FROM ip_addresses),
-		(SELECT count(*) FROM ip_addresses WHERE status = 'assigned'), (SELECT count(*) FROM ip_addresses WHERE status = 'reserved'),
-		(SELECT count(*) FROM ip_addresses WHERE status = 'blocked'),
+		i.total, i.assigned, i.reserved, i.blocked,
 		(SELECT COALESCE(sum(end_ip - start_ip + 1), 0) FROM reservations WHERE status = 'active'),
 		(SELECT count(DISTINCT ip) FROM sightings WHERE last_seen > now() - `+recentSeen+`),
-		(SELECT count(*) FROM devices WHERE status <> 'approved'),
-		(SELECT count(*) FROM devices WHERE status = 'approved'), (SELECT count(*) FROM devices WHERE status = 'rejected'),
-		(SELECT count(DISTINCT ip) FROM sightings WHERE first_seen > now() - interval '1 hour')`).Scan(&totals.PendingDevices, &totals.PendingRequests, &totals.ExpiringHolds,
+		d.unknown, d.approved, d.rejected,
+		(SELECT count(DISTINCT ip) FROM sightings WHERE last_seen > now() - interval '1 hour' AND first_seen > now() - interval '1 hour')
+		FROM d, i`).Scan(&totals.PendingDevices, &totals.PendingRequests, &totals.ExpiringHolds,
 		&totals.Registered, &totals.Assigned, &totals.Reserved, &totals.Blocked, &totals.Held, &totals.OnlineDevices, &totals.UnknownDevices,
 		&totals.Approved, &totals.Rejected, &totals.NewLastHour); err != nil {
 		httpx.Fail(c, err)
